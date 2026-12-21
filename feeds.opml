@@ -91,11 +91,9 @@
       <outline type="email" text="Nate Silver" match="natesilver|silver bulletin|nate silver"/>
       <outline type="email" text="Pocket" match="pocket"/>
       <outline type="email" text="Graydon Carter AirMail" match="airmail.news|airmail|air mail"/>
-      <outline type="rss" text="Consumer Reports News" xmlUrl="http://news.consumerreports.org/rss.xml" htmlUrl="https://www.consumerreports.org/"/>
       <outline type="rss" text="NYT Top Stories" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml" htmlUrl="https://nytimes.com"/>
       <outline type="email" text="WSJ" match="wsj.com|wsj|wall street journal"/>
       <outline type="email" text="Medium Daily Digest" match="medium daily digest|medium.com"/>
-      <outline type="rss" text="The Lead with Jake Tapper" xmlUrl="http://rss.cnn.com/services/podcasting/thelead/rss.xml" htmlUrl="https://www.cnn.com/audio/podcasts/the-lead-with-jake-tapper"/>
     </outline>
     <outline text="Deals">
       <outline type="email" text="Steep &amp; Cheap" match="steep &amp; cheap|steepandcheap|steep and cheap"/>
@@ -160,7 +158,6 @@
       <outline type="rss" text="Conifer 4a (Google Alert)" xmlUrl="https://www.google.com/alerts/feeds/10253289015404799337/7617636233537036701"/>
       <outline type="page" text="The Mountain-Ear" xmlUrl="https://themtnear.com/community-news/" linkPattern="/stories/" htmlUrl="https://themtnear.com/community-news/"/>
       <outline type="page" text="Rocky Mountain PBS" xmlUrl="https://www.rmpbs.org/news" linkPattern="re:^(https://www\.rmpbs\.org)?/news/[^/]+/[^/?#]+" htmlUrl="https://www.rmpbs.org/news"/>
-      <outline type="page" text="RMPBS: Cormac McCrimmon" xmlUrl="https://www.rmpbs.org/staff/cormac-mccrimmon" linkPattern="re:^(https://www\.rmpbs\.org)?/news/[^/]+/[^/?#]+" htmlUrl="https://www.rmpbs.org/staff/cormac-mccrimmon"/>
       <outline type="rss" text="Colorado Community Media (Arvada, Golden, Littleton…)" xmlUrl="https://www.coloradocommunitymedia.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.coloradocommunitymedia.com/"/>
       <outline type="rss" text="Chaffee County Times" xmlUrl="https://www.chaffeecountytimes.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.chaffeecountytimes.com/"/>
       <outline type="rss" text="Denver Post: Jefferson County" xmlUrl="https://www.denverpost.com/tag/jefferson-county/feed/" htmlUrl="https://www.denverpost.com/tag/jefferson-county/"/>
@@ -175,7 +172,6 @@
       <outline type="email" text="Hey Denver" match="denver@citycast.fm|hey denver|heydenver"/>
       <outline type="rss" text="Denverite" xmlUrl="http://www.denverite.com/feed/" htmlUrl="https://denverite.com"/>
       <outline type="rss" text="Colorado Serenity Online" xmlUrl="https://coloradoserenity.com/feed/" htmlUrl="https://coloradoserenity.com/"/>
-      <outline type="rss" text="Denver on HuffPost" xmlUrl="http://www.huffingtonpost.com/feeds/verticals/denver/index.xml" htmlUrl="https://www.huffpost.com/"/>
       <outline type="rss" text="303 Magazine" xmlUrl="https://303magazine.com/feed/" htmlUrl="https://303magazine.com/"/>
       <outline type="rss" text="Colorado Runner" xmlUrl="http://www.coloradorunnermag.com/feed/" htmlUrl="https://www.coloradorunnermag.com/"/>
       <outline type="rss" text="Colorado Fourteeners Initiative" xmlUrl="https://www.14ers.org/feed/" htmlUrl="https://www.14ers.org/"/>

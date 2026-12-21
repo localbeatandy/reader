@@ -42,6 +42,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .iconb{min-width:38px;height:38px;display:grid;place-items:center;color:var(--mute)}
 .iconb:hover{background:var(--line);color:var(--ink)}
 .iconb.on{color:var(--acc)}
+.sortb{font-size:12px;white-space:nowrap;padding:0 8px;min-width:auto}
 .vt{padding:12px 14px 6px;display:flex;align-items:baseline;gap:8px}
 .vt h2{font-size:20px;margin:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vt span{color:var(--mute);font-size:13px;white-space:nowrap}
@@ -120,6 +121,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <div class="bar">
       <button class="iconb menu" id="menu" aria-label="Feeds">☰</button>
       <input id="q" type="search" placeholder="Search articles" aria-label="Search">
+      <button class="iconb sortb" id="sort" title="Switch between newest first and oldest first (Shift+O)">Newest ↓</button>
       <button class="iconb on" id="unread" title="Show unread only (u)" aria-pressed="true">●</button>
       <button class="iconb" id="markall" title="Mark all here as read (shift+a)">✓</button>
     </div>
@@ -145,6 +147,7 @@ let saved = store.get('rd.saved', {});           // id -> item copy, so saves ou
 let collapsed = new Set(store.get('rd.collapsed', []));
 let view = store.get('rd.view', {type: 'all'});
 let unreadOnly = store.get('rd.unreadOnly', true);
+let oldestFirst = store.get('rd.oldestFirst', false);
 let current = null, shown = [];
 
 const feedBy = () => Object.fromEntries(data.feeds.map(f => [f.url, f]));
@@ -257,6 +260,7 @@ function renderList() {
   let list = itemsFor(view);
   if (unreadOnly && view.type !== 'saved') list = list.filter(i => !read.has(i.id) || (current && i.id === current.id));
   if (q) list = list.filter(i => (i.title + ' ' + i.snippet + ' ' + (fb[i.feed]?.title || '')).toLowerCase().includes(q));
+  if (oldestFirst) list = [...list].reverse();
   shown = list;
   $('#vtitle').textContent = view.type === 'all' ? 'All articles' : view.type === 'saved' ? 'Saved' :
     view.type === 'folder' ? view.id : (fb[view.id]?.title || 'Feed');
@@ -267,6 +271,7 @@ function renderList() {
       <div class="m"><b>${esc(fb[i.feed]?.title || '')}</b>${saved[i.id] ? '<span class="s">★</span>' : ''}<time>${ago(i.time)}</time></div>
       <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></button>`).join('')
     : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}</div>`;
+  $('#sort').textContent = oldestFirst ? 'Oldest ↑' : 'Newest ↓';
   $('#unread').classList.toggle('on', unreadOnly);
   $('#unread').setAttribute('aria-pressed', unreadOnly);
 }
@@ -355,6 +360,7 @@ markBtn.onclick = () => {
   setTimeout(() => { delete markBtn.dataset.confirm; markBtn.textContent = '✓'; }, 3000);
 };
 $('#refresh').onclick = load;
+$('#sort').onclick = () => { oldestFirst = !oldestFirst; store.set('rd.oldestFirst', oldestFirst); renderList(); $('#items').scrollTop = 0; };
 $('#menu').onclick = () => $('#side').classList.toggle('open');
 document.addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -362,6 +368,7 @@ document.addEventListener('keydown', e => {
   if (k === 'j' || k === 'ArrowDown' && e.target === document.body) { step(1); e.preventDefault(); }
   else if (k === 'k' || k === 'ArrowUp' && e.target === document.body) { step(-1); e.preventDefault(); }
   else if (k === 'o' && current?.link) window.open(current.link, '_blank', 'noopener');
+  else if (k === 'O' && e.shiftKey) $('#sort').click();
   else if (k === 's' && current) toggleSave(current);
   else if (k === 'm' && current) { read.has(current.id) ? read.delete(current.id) : read.add(current.id); persist(); render(); }
   else if (k === 'u') $('#unread').click();
