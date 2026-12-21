@@ -58,7 +58,7 @@
       <outline type="rss" text="The Official Google Blog" xmlUrl="http://googleblog.blogspot.com/atom.xml" htmlUrl="https://blog.google/"/>
       <outline type="email" text="Letter a Day" match="aletteraday|letter a day|letteraday"/>
       <outline type="rss" text="Wired Top Stories" xmlUrl="http://feeds.wired.com/wired/index" htmlUrl="https://www.wired.com"/>
-      <outline type="rss" text="Digital Music News" xmlUrl="http://www.digitalmusicnews.com/stories?func=viewRss" htmlUrl="https://www.digitalmusicnews.com/"/>
+      <outline type="rss" text="Digital Music News" xmlUrl="https://www.digitalmusicnews.com/feed/" htmlUrl="https://www.digitalmusicnews.com/"/>
     </outline>
     <outline text="Sports">
       <outline type="email" text="The Half Marathoner" match="half marathoner"/>
@@ -68,7 +68,7 @@
       <outline type="rss" text="Trail Runner Magazine" xmlUrl="http://trailrunnermag.com/feed" htmlUrl="https://www.trailrunnermag.com/"/>
     </outline>
     <outline text="Dartmouth">
-      <outline type="rss" text="Dartmouth College Athletics" xmlUrl="http://dartmouthsports.com/rss.dbml?db_oem_id=11600&amp;RSS_SPORT_ID=4719&amp;media=news" htmlUrl="https://dartmouthsports.com/"/>
+      <outline type="rss" text="Dartmouth College Athletics" xmlUrl="https://dartmouthsports.com/rss.aspx" htmlUrl="https://dartmouthsports.com/"/>
       <outline type="rss" text="The Dartmouth" xmlUrl="https://www.thedartmouth.com/plugin/feeds/the-dartmouth-articles-feed.xml" htmlUrl="http://www.thedartmouth.com"/>
       <outline type="rss" text="Rauner Library Blog" xmlUrl="http://raunerlibrary.blogspot.com/feeds/posts/default" htmlUrl="https://raunerlibrary.blogspot.com/"/>
       <outline type="page" text="Dartmouth Alumni Magazine" xmlUrl="https://dartmouthalumnimagazine.com/news-articles" linkPattern="/articles/" htmlUrl="https://dartmouthalumnimagazine.com/news-articles"/>
@@ -165,9 +165,9 @@
       <outline type="rss" text="Chaffee County Times" xmlUrl="https://www.chaffeecountytimes.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.chaffeecountytimes.com/"/>
       <outline type="rss" text="Denver Post: Jefferson County" xmlUrl="https://www.denverpost.com/tag/jefferson-county/feed/" htmlUrl="https://www.denverpost.com/tag/jefferson-county/"/>
       <outline type="rss" text="Evergreen Colorado (Google News)" xmlUrl="https://news.google.com/rss/search?q=%22Evergreen+Colorado%22&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" htmlUrl="https://news.google.com/search?q=%22Evergreen+Colorado%22"/>
-      <outline type="rss" text="Sky-Hi News" xmlUrl="http://www.skyhidailynews.com/csp/mediapool/sites/SwiftShared/assets/csp/rssCategoryFeed.csp?pub=SkyHiDaily&amp;sectionId=817&amp;sectionLabel=News" htmlUrl="https://www.skyhinews.com"/>
+      <outline type="rss" text="Sky-Hi News" xmlUrl="https://www.skyhinews.com/feed/" htmlUrl="https://www.skyhinews.com"/>
       <outline type="email" text="Next Door" match="nextdoor"/>
-      <outline type="rss" text="5280 Magazine" xmlUrl="http://www.5280.com/blog/wp-rss.php" htmlUrl="https://5280.com/"/>
+      <outline type="rss" text="5280 Magazine" xmlUrl="https://www.5280.com/feed/" htmlUrl="https://5280.com/"/>
       <outline type="email" text="Bucket List" match="bucket list"/>
       <outline type="email" text="Foothills Forward" match="foothillsforward|foothills forward"/>
       <outline type="email" text="Colorado Community Media" match="coloradocommunitymedia|colorado community media|jeffcotranscript|arvadapress|littletonindependent|cotln.org|highlandsranchherald|douglascountynewspress|westminster-window"/>

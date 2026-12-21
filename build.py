@@ -24,6 +24,7 @@ import re
 import shutil
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -46,7 +47,8 @@ PASSWORD = os.environ.get("READER_PASSWORD", "")
 GMAIL_USER = os.environ.get("GMAIL_USER", "")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
 GMAIL_LABEL = os.environ.get("GMAIL_LABEL", "Reader")
-UA = "Mozilla/5.0 (personal RSS reader)"
+UA = "MyReader/1.0 (personal RSS reader; +https://localbeatandy.github.io/reader/)"
+FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
 ITER = 200_000
 
 ALLOWED_TAGS = {
@@ -111,10 +113,19 @@ def uid(*parts):
     return hashlib.sha1("|".join(parts).encode("utf-8", "ignore")).hexdigest()[:16]
 
 
-def http_get(url, timeout=25):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+def http_get(url, timeout=25, accept="*/*", tries=3):
+    """Fetch a URL. If the site says 'too many requests', wait as long as it asks and try again."""
+    for attempt in range(tries):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 503) and attempt < tries - 1:
+                ra = str(e.headers.get("Retry-After") or "")
+                time.sleep(min(int(ra) if ra.isdigit() else 15 * (attempt + 1), 90))
+                continue
+            raise
 
 
 def read_opml(path):
@@ -162,13 +173,17 @@ def entry_time(e):
 
 def fetch_rss(feed):
     try:
-        parsed = feedparser.parse(feed["url"], agent=UA, request_headers={"Accept": "*/*"})
+        raw = http_get(feed["url"], accept=FEED_ACCEPT)
+    except urllib.error.HTTPError as exc:
+        return [], {403: "the site refused (HTTP 403)", 404: "feed not found (HTTP 404)",
+                    429: "the site says too many requests (HTTP 429)"}.get(exc.code, f"HTTP {exc.code}")
     except Exception as exc:
-        return [], f"{type(exc).__name__}: {exc}"
-    status = parsed.get("status")
-    if status and status >= 400 and not parsed.entries:
-        return [], f"HTTP {status}"
+        return [], f"could not reach the site ({getattr(exc, 'reason', exc)})"
+    parsed = feedparser.parse(raw)
     if parsed.bozo and not parsed.entries:
+        head = raw[:300].decode("utf-8", "replace").lower()
+        if "<html" in head or "<!doctype html" in head:
+            return [], "the address returns a web page, not a feed (the feed probably moved)"
         return [], str(parsed.get("bozo_exception", "could not parse"))
     now = int(time.time())
     items = []
@@ -352,15 +367,26 @@ def main():
     errors, fresh = {}, []
 
     web = [f for f in feeds if f["kind"] in ("rss", "page")]
-    with cf.ThreadPoolExecutor(max_workers=16) as pool:
-        futures = {pool.submit(fetch_rss if f["kind"] == "rss" else fetch_page, f): f for f in web}
-        for fut in cf.as_completed(futures):
-            f = futures[fut]
-            items, err = fut.result()
-            if err:
-                errors[f["url"]] = err
-                print(f"  ✗ {f['title']}: {err}")
-            fresh.extend(items)
+    by_host = {}
+    for f in web:  # one request at a time to each site, a few seconds apart
+        by_host.setdefault(urllib.parse.urlsplit(f["url"]).hostname, []).append(f)
+
+    def run_host(group):
+        out = []
+        for i, f in enumerate(group):
+            if i:
+                time.sleep(3)
+            out.append((f, *(fetch_rss(f) if f["kind"] == "rss" else fetch_page(f))))
+        return out
+
+    with cf.ThreadPoolExecutor(max_workers=12) as pool:
+        for results in pool.map(run_host, by_host.values()):
+            for f, items, err in results:
+                if err:
+                    errors[f["url"]] = err
+                    print(f"  ✗ {f['title']}: {err}")
+                fresh.extend(items)
+    print(f"  ✓ {len(web) - len(errors)} of {len(web)} feeds and pages fetched")
 
     # Only look back a couple of days in Gmail once history exists.
     since = 3 if previous and time.time() - prev_built < 3 * 86400 else KEEP_DAYS
