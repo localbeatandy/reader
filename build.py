@@ -342,6 +342,9 @@ def day_of(t):
 
 # ---------------------------------------------------------------- main
 def main():
+    if os.environ.get("GITHUB_ACTIONS") and not PASSWORD:
+        sys.exit("Stopping: the READER_PASSWORD secret is not set, and publishing without it "
+                 "would put your newsletters on a public page. Add it under Settings → Secrets.")
     feeds = read_opml(OPML)
     kinds = {k: sum(f["kind"] == k for f in feeds) for k in ("rss", "email", "page")}
     print(f"{len(feeds)} sources: {kinds}")
