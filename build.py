@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Build the reader site in ./site from feeds.opml.
+
+Sources:  RSS/Atom feeds, newsletters from a Gmail label (IMAP), and plain web pages.
+History:  previously published articles are merged back in from PAGES_URL, so the
+          reader keeps KEEP_DAYS of articles even after feeds drop old posts.
+Privacy:  if READER_PASSWORD is set, every data file is gzipped and AES-GCM encrypted;
+          the page asks for the password once per device.
+
+Output:   site/index.json      feeds + article list (no article bodies)
+          site/c/YYYY-MM-DD.json   article bodies for that (UTC) day, loaded on demand
+"""
+import base64
+import concurrent.futures as cf
+import email
+import email.policy
+import gzip
+import hashlib
+import html
+import imaplib
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parseaddr, parsedate_to_datetime
+from html.parser import HTMLParser
+from pathlib import Path
+
+import feedparser
+import nh3
+
+ROOT = Path(__file__).parent
+OPML = ROOT / "feeds.opml"
+OUT = ROOT / "site"
+KEEP_DAYS = int(os.environ.get("KEEP_DAYS", "30"))
+MAX_PER_FEED = int(os.environ.get("MAX_PER_FEED", "50"))
+MAX_CONTENT = 120_000                      # chars of cleaned HTML kept per article
+PAGES_URL = os.environ.get("PAGES_URL", "").rstrip("/")
+PASSWORD = os.environ.get("READER_PASSWORD", "")
+GMAIL_USER = os.environ.get("GMAIL_USER", "")
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+GMAIL_LABEL = os.environ.get("GMAIL_LABEL", "Reader")
+UA = "Mozilla/5.0 (personal RSS reader)"
+ITER = 200_000
+
+ALLOWED_TAGS = {
+    "a", "abbr", "b", "blockquote", "br", "code", "del", "em", "figcaption",
+    "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "li", "ol",
+    "p", "pre", "s", "small", "strong", "sub", "sup", "table", "tbody", "td",
+    "th", "thead", "tr", "u", "ul",
+}
+ALLOWED_ATTRS = {"a": {"href", "title"}, "img": {"src", "alt", "title"}}
+
+
+# ---------------------------------------------------------------- encryption
+def _key():
+    if not PASSWORD:
+        return None, None
+    salt = hashlib.sha256(("reader-salt:" + os.environ.get("GITHUB_REPOSITORY", "local")).encode()).digest()[:16]
+    key = hashlib.pbkdf2_hmac("sha256", PASSWORD.encode(), salt, ITER, 32)
+    return key, salt
+
+
+KEY, SALT = _key()
+
+
+def dump(obj):
+    raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode()
+    if not KEY:
+        return raw
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    iv = os.urandom(12)
+    ct = AESGCM(KEY).encrypt(iv, gzip.compress(raw, 6), None)
+    b64 = lambda b: base64.b64encode(b).decode()
+    return json.dumps({"v": 1, "salt": b64(SALT), "iter": ITER, "iv": b64(iv), "data": b64(ct)}).encode()
+
+
+def load(raw):
+    obj = json.loads(raw)
+    if isinstance(obj, dict) and "data" in obj and "iv" in obj:
+        if not KEY:
+            raise ValueError("previous site is encrypted but READER_PASSWORD is not set")
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        pt = AESGCM(KEY).decrypt(base64.b64decode(obj["iv"]), base64.b64decode(obj["data"]), None)
+        return json.loads(gzip.decompress(pt))
+    return obj
+
+
+# ---------------------------------------------------------------- helpers
+def clean_html(markup):
+    markup = re.sub(r"<img[^>]*\b(?:width|height)=[\"']?1[\"'\s/>][^>]*>", "", markup or "", flags=re.I)  # tracking pixels
+    out = nh3.clean(markup, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
+                    url_schemes={"http", "https", "mailto"}, link_rel="noopener noreferrer")
+    return out[:MAX_CONTENT]
+
+
+def text_snippet(markup, n=260):
+    t = re.sub(r"<(style|script)[^>]*>.*?</\1>", " ", markup or "", flags=re.S | re.I)
+    t = re.sub(r"<[^>]+>", " ", t)
+    t = re.sub(r"\s+", " ", html.unescape(t)).strip()
+    return t if len(t) <= n else t[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def uid(*parts):
+    return hashlib.sha1("|".join(parts).encode("utf-8", "ignore")).hexdigest()[:16]
+
+
+def http_get(url, timeout=25):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def read_opml(path):
+    """Return a list of feed dicts. kind: rss | email | page."""
+    feeds = []
+
+    def walk(node, folder):
+        for o in node.findall("outline"):
+            kind = (o.get("type") or "rss").lower()
+            name = (o.get("title") or o.get("text") or "").strip()
+            base = {"title": name, "site": (o.get("htmlUrl") or "").strip(), "folder": folder or "Uncategorized"}
+            if kind == "email" and o.get("match"):
+                match = o.get("match").strip().lower()
+                feeds.append({**base, "kind": "email", "url": "email:" + match,
+                              "match": [m.strip() for m in match.split("|") if m.strip()]})
+            elif o.get("xmlUrl"):
+                url = o.get("xmlUrl").strip()
+                f = {**base, "kind": "page" if kind == "page" else "rss", "url": url,
+                     "title": name or url}
+                if kind == "page":
+                    f["pattern"] = o.get("linkPattern") or "/"
+                feeds.append(f)
+            else:
+                walk(o, name if not folder else folder)
+
+    root = ET.parse(path).getroot()
+    body = root.find("body")
+    walk(body if body is not None else root, None)
+    seen, unique = set(), []
+    for f in feeds:
+        if f["url"] not in seen:
+            seen.add(f["url"])
+            unique.append(f)
+    return unique
+
+
+# ---------------------------------------------------------------- RSS / Atom
+def entry_time(e):
+    for key in ("published_parsed", "updated_parsed", "created_parsed"):
+        t = e.get(key)
+        if t:
+            return int(datetime(*t[:6], tzinfo=timezone.utc).timestamp())
+    return None
+
+
+def fetch_rss(feed):
+    try:
+        parsed = feedparser.parse(feed["url"], agent=UA, request_headers={"Accept": "*/*"})
+    except Exception as exc:
+        return [], f"{type(exc).__name__}: {exc}"
+    status = parsed.get("status")
+    if status and status >= 400 and not parsed.entries:
+        return [], f"HTTP {status}"
+    if parsed.bozo and not parsed.entries:
+        return [], str(parsed.get("bozo_exception", "could not parse"))
+    now = int(time.time())
+    items = []
+    for e in parsed.entries[:MAX_PER_FEED]:
+        link = e.get("link") or ""
+        if not link.startswith(("http://", "https://")):
+            link = ""
+        content = (e.content[0].get("value", "") if e.get("content") else "") \
+            or e.get("summary", "") or e.get("description", "")
+        items.append({
+            "id": uid(e.get("id") or link or e.get("title", ""), feed["url"]),
+            "feed": feed["url"],
+            "title": html.unescape(e.get("title") or "(untitled)").strip(),
+            "link": link,
+            "author": (e.get("author") or "").strip(),
+            "time": min(entry_time(e) or now, now),
+            "snippet": text_snippet(content),
+            "content": clean_html(content),
+        })
+    if not feed["site"] and parsed.get("feed"):
+        feed["site"] = parsed.feed.get("link", "")
+    return items, None
+
+
+# ---------------------------------------------------------------- web pages
+class _Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self._href, self._text = [], None, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self._href, self._text = dict(attrs).get("href"), []
+
+    def handle_data(self, data):
+        if self._href is not None:
+            self._text.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._href is not None:
+            self.links.append((self._href, " ".join("".join(self._text).split())))
+            self._href = None
+
+
+def fetch_page(feed):
+    try:
+        page = http_get(feed["url"]).decode("utf-8", "replace")
+    except Exception as exc:
+        return [], f"{type(exc).__name__}: {exc}"
+    p = _Links()
+    p.feed(page)
+    best = {}
+    pat = feed["pattern"]
+    wanted = (lambda h: re.search(pat[3:], h)) if pat.startswith("re:") else (lambda h: pat in h)
+    for href, text in p.links:
+        if not href or not wanted(href):
+            continue
+        url = urllib.parse.urljoin(feed["url"], href).rstrip("?")
+        if url.startswith("http") and len(text) > len(best.get(url, "")):
+            best[url] = text
+    if not best:
+        return [], f"no links matching {feed['pattern']!r} found"
+    now = int(time.time())
+    items = [{"id": uid(url), "feed": feed["url"], "title": text or url.rsplit("/", 1)[-1],
+              "link": url, "author": "", "time": now, "snippet": "", "content": ""}
+             for url, text in list(best.items())[:MAX_PER_FEED] if text]
+    return items, None
+
+
+# ---------------------------------------------------------------- Gmail
+def _view_online_link(markup):
+    for m in re.finditer(r'<a\b[^>]*href="(https?://[^"]+)"[^>]*>(.*?)</a>', markup or "", re.S | re.I):
+        label = re.sub(r"<[^>]+>", "", m.group(2)).lower()
+        if re.search(r"view (it )?(in|on) (your |a )?(web )?browser|view online|read online|web version|view this (email|post) (in|on)", label):
+            return html.unescape(m.group(1))
+    return ""
+
+
+def fetch_gmail(email_feeds, since_days):
+    if not (GMAIL_USER and GMAIL_APP_PASSWORD):
+        return [], {}, None
+    items, senders = [], {}
+    try:
+        imap = imaplib.IMAP4_SSL("imap.gmail.com")
+        imap.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+        typ, _ = imap.select(f'"{GMAIL_LABEL}"', readonly=True)
+        if typ != "OK":
+            return [], {}, f'Gmail label "{GMAIL_LABEL}" not found'
+        since = (datetime.now(timezone.utc) - timedelta(days=since_days)).strftime("%d-%b-%Y")
+        _, data = imap.search(None, f"(SINCE {since})")
+        ids = data[0].split()[-500:]
+        for i in range(0, len(ids), 25):
+            _, resp = imap.fetch(b",".join(ids[i:i + 25]), "(BODY.PEEK[])")
+            for part in resp:
+                if not isinstance(part, tuple):
+                    continue
+                msg = email.message_from_bytes(part[1], policy=email.policy.default)
+                item = email_to_item(msg, email_feeds, senders)
+                if item:
+                    items.append(item)
+        imap.logout()
+    except Exception as exc:
+        return items, senders, f"Gmail: {type(exc).__name__}: {exc}"
+    return items, senders, None
+
+
+def email_to_item(msg, email_feeds, senders):
+    sender = str(msg.get("From", ""))
+    name, addr = parseaddr(sender)
+    hay = sender.lower()
+    feed_url = next((f["url"] for f in email_feeds if any(m in hay for m in f["match"])), None)
+    if not feed_url:  # not listed in feeds.opml: give the sender its own source
+        feed_url = "email:" + addr.lower()
+        senders[feed_url] = name or addr
+    body = msg.get_body(preferencelist=("html", "plain"))
+    content = ""
+    if body is not None:
+        try:
+            content = body.get_content()
+        except Exception:
+            content = ""
+        if body.get_content_type() == "text/plain":
+            content = "".join(f"<p>{html.escape(p)}</p>" for p in re.split(r"\n\s*\n", content) if p.strip())
+    try:
+        when = int(parsedate_to_datetime(msg.get("Date")).timestamp())
+    except Exception:
+        when = int(time.time())
+    return {
+        "id": uid(str(msg.get("Message-ID") or (sender + str(msg.get("Subject")) + str(when)))),
+        "feed": feed_url,
+        "title": " ".join(str(msg.get("Subject") or "(no subject)").split()),
+        "link": _view_online_link(content),
+        "author": name,
+        "time": min(when, int(time.time())),
+        "snippet": text_snippet(content),
+        "content": clean_html(content),
+    }
+
+
+# ---------------------------------------------------------------- history
+def previous_site():
+    """Return (items with content, built time) from the currently published site."""
+    if not PAGES_URL:
+        return [], 0
+    try:
+        index = load(http_get(f"{PAGES_URL}/index.json"))
+    except Exception as exc:
+        print(f"note: no previous site loaded ({exc})")
+        return [], 0
+    items = index.get("items", [])
+    days = sorted({day_of(i["time"]) for i in items})
+
+    def get_day(d):
+        try:
+            return load(http_get(f"{PAGES_URL}/c/{d}.json"))
+        except Exception:
+            return {}
+
+    with cf.ThreadPoolExecutor(8) as pool:
+        bodies = {}
+        for part in pool.map(get_day, days):
+            bodies.update(part)
+    for i in items:
+        i["content"] = bodies.get(i["id"], "")
+    return items, index.get("built", 0)
+
+
+def day_of(t):
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
+
+
+# ---------------------------------------------------------------- main
+def main():
+    feeds = read_opml(OPML)
+    kinds = {k: sum(f["kind"] == k for f in feeds) for k in ("rss", "email", "page")}
+    print(f"{len(feeds)} sources: {kinds}")
+    previous, prev_built = previous_site()
+    errors, fresh = {}, []
+
+    web = [f for f in feeds if f["kind"] in ("rss", "page")]
+    with cf.ThreadPoolExecutor(max_workers=16) as pool:
+        futures = {pool.submit(fetch_rss if f["kind"] == "rss" else fetch_page, f): f for f in web}
+        for fut in cf.as_completed(futures):
+            f = futures[fut]
+            items, err = fut.result()
+            if err:
+                errors[f["url"]] = err
+                print(f"  ✗ {f['title']}: {err}")
+            fresh.extend(items)
+
+    # Only look back a couple of days in Gmail once history exists.
+    since = 3 if previous and time.time() - prev_built < 3 * 86400 else KEEP_DAYS
+    mail, senders, mail_err = fetch_gmail([f for f in feeds if f["kind"] == "email"], since)
+    fresh.extend(mail)
+    if mail_err:
+        print(f"  ✗ {mail_err}")
+    elif GMAIL_USER:
+        print(f"  ✓ {len(mail)} newsletters from Gmail label {GMAIL_LABEL!r}")
+
+    urls = {f["url"] for f in feeds}
+    keep = lambda i: i.get("feed") in urls or str(i.get("feed", "")).startswith("email:")
+    merged = {i["id"]: i for i in previous if keep(i)}
+    for i in fresh:
+        old = merged.get(i["id"])
+        if old:
+            i["time"] = old["time"]                 # stable first-seen time
+            if not i["content"] and old.get("content"):
+                i["content"] = old["content"]
+        merged[i["id"]] = i
+    cutoff = time.time() - KEEP_DAYS * 86400
+    items = sorted((i for i in merged.values() if i["time"] >= cutoff), key=lambda i: i["time"], reverse=True)
+
+    # Newsletters from senders not listed in feeds.opml get their own source.
+    names = dict(senders)
+    known_prev = {}
+    for i in previous:
+        if i["feed"].startswith("email:") and i["feed"] not in urls:
+            known_prev[i["feed"]] = i.get("author") or i["feed"][6:]
+    for url in sorted({i["feed"] for i in items if i["feed"].startswith("email:") and i["feed"] not in urls}):
+        feeds.append({"title": names.get(url) or known_prev.get(url) or url[6:], "url": url,
+                      "site": "", "folder": "Newsletters", "kind": "email"})
+    if mail_err:
+        errors["gmail"] = mail_err
+    for f in feeds:
+        if f["kind"] == "email":
+            f["error"] = mail_err or (None if GMAIL_USER else "Gmail is not connected yet (see README)")
+        else:
+            f["error"] = errors.get(f["url"])
+        f.pop("match", None)
+        f.pop("pattern", None)
+
+    # Write the site.
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    (OUT / "c").mkdir(parents=True)
+    by_day = {}
+    for i in items:
+        by_day.setdefault(day_of(i["time"]), {})[i["id"]] = i.pop("content", "")
+    for d, bodies in by_day.items():
+        (OUT / "c" / f"{d}.json").write_bytes(dump(bodies))
+    index = {"built": int(time.time()), "encrypted": bool(KEY), "feeds": feeds, "items": items}
+    (OUT / "index.json").write_bytes(dump(index))
+    shutil.copy(ROOT / "reader.html", OUT / "index.html")
+    (OUT / ".nojekyll").write_text("")
+    if not KEY:
+        shutil.copy(OPML, OUT / "feeds.opml")
+    print(f"{len(items)} articles from {len(feeds)} sources, {len(errors)} errors"
+          f"{', encrypted' if KEY else ''} → {OUT}/")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

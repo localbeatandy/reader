@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Andy's feeds</title></head>
+  <!--
+    Three kinds of entries:
+      Regular feed:  <outline type="rss" text="Name" xmlUrl="https://…/feed"/>
+      Newsletter:    <outline type="email" text="Name" match="words in the sender"/>
+                     (emails in your Gmail "Reader" label whose From line contains any of the
+                      |-separated words land under this name; unmatched ones go to "Newsletters")
+      Web page:      <outline type="page" text="Name" xmlUrl="https://…/page" linkPattern="/articles/"/>
+                     (for sites with no feed: new links on that page containing linkPattern;
+                      start it with re: to use a regular expression instead)
+  -->
+  <body>
+    <outline text="Visionaries">
+      <outline type="rss" text="Chamath Palihapitiya" xmlUrl="https://chamathreads.substack.com/feed" htmlUrl="https://chamath.substack.com"/>
+    </outline>
+    <outline text="AI">
+      <!-- What changed in the tools you use -->
+      <outline type="page" text="Anthropic News" xmlUrl="https://www.anthropic.com/news" linkPattern="/news/" htmlUrl="https://www.anthropic.com/news"/>
+      <outline type="page" text="Claude Blog" xmlUrl="https://claude.com/blog" linkPattern="/resources/articles/" htmlUrl="https://claude.com/blog"/>
+      <outline type="rss" text="OpenAI News" xmlUrl="https://openai.com/news/rss.xml" htmlUrl="https://openai.com/news/"/>
+      <outline type="rss" text="ChatGPT Release Notes" xmlUrl="https://openai.com/products/release-notes/rss.xml" htmlUrl="https://openai.com/products/release-notes/"/>
+      <!-- Learning to use them well -->
+      <outline type="rss" text="One Useful Thing (Ethan Mollick)" xmlUrl="https://www.oneusefulthing.org/feed" htmlUrl="https://www.oneusefulthing.org"/>
+      <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net"/>
+      <!-- Daily briefing -->
+      <outline type="email" text="The Rundown AI" match="rundown"/>
+      <outline type="rss" text="Ben's Bites" xmlUrl="https://bensbites.substack.com/feed" htmlUrl="https://www.bensbites.com"/>
+      <outline type="rss" text="The Batch (DeepLearning.AI)" xmlUrl="https://rsshub.bestblogs.dev/deeplearning/the-batch" htmlUrl="https://www.deeplearning.ai/the-batch"/>
+    </outline>
+    <outline text="Localbeat">
+      <outline type="rss" text="Local Media Association + Local Media Foundation" xmlUrl="https://www.localmedia.org/feed/" htmlUrl="https://localmedia.org/"/>
+      <outline type="rss" text="IQ Magazine" xmlUrl="https://www.iqmagazine.com/feed/" htmlUrl="https://www.iqmagazine.com/"/>
+      <outline type="rss" text="US Convention &amp; Visitors Bureau" xmlUrl="https://us-cvb.com/feed/" htmlUrl="https://us-cvb.com"/>
+      <outline type="email" text="LION Publishers" match="lion publishers|lionpublishers"/>
+      <outline type="email" text="Local Media Association" match="local media association|localmedia.org"/>
+      <outline type="rss" text="Tourism Currents" xmlUrl="http://www.tourismcurrents.com/feed" htmlUrl="https://www.tourismcurrents.com/"/>
+      <outline type="rss" text="Journal of Destination Marketing &amp; Management" xmlUrl="http://rss.sciencedirect.com/publication/science/2212571X" htmlUrl="https://www.sciencedirect.com/journal/journal-of-destination-marketing-and-management"/>
+    </outline>
+    <outline text="Diy">
+      <outline type="rss" text="Family Handyman" xmlUrl="https://www.familyhandyman.com/feed/" htmlUrl="https://www.familyhandyman.com/"/>
+      <outline type="rss" text="Extreme How To" xmlUrl="http://blog.extremehowto.com/feed/" htmlUrl="https://extremehowto.com/"/>
+      <outline type="rss" text="Home Repair Tutor" xmlUrl="http://feeds.feedburner.com/homerepairtutorblog" htmlUrl="https://homerepairtutor.com"/>
+    </outline>
+    <outline text="Fun">
+      <outline type="rss" text="Chordify Blog" xmlUrl="http://chordify.net/pages/feed/" htmlUrl="https://chordify.net/pages/"/>
+      <outline type="rss" text="Strange Maps - Big Think" xmlUrl="https://bigthink.com/feed/strange-maps" htmlUrl="https://bigthink.com/strange-maps/"/>
+      <outline type="rss" text="One Video Per Day" xmlUrl="https://www.onevideoperday.com/feed.xml" htmlUrl="https://onevideoperday.com"/>
+      <outline type="rss" text="Swallow Hill (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCjt5AXC9NmKJW1Qd1wlYwjA" htmlUrl="https://www.youtube.com/channel/UCjt5AXC9NmKJW1Qd1wlYwjA"/>
+      <outline type="email" text="OK Zoomer" match="okayzoomer|okay zoomer|ok zoomer"/>
+      <outline type="rss" text="Quora" xmlUrl="https://kill-the-newsletter.com/feeds/9r5peker5v5ka2dr.xml" htmlUrl="https://kill-the-newsletter.com/"/>
+      <outline type="rss" text="HistoriCorps" xmlUrl="http://historicorps.org/feed/" htmlUrl="https://historicorps.org/"/>
+      <outline type="rss" text="RockyGrass (Google News)" xmlUrl="https://news.google.com/rss/search?hl=en-US&amp;gl=US&amp;ceid=US:en&amp;q=rockygrass" htmlUrl="https://news.google.com/search?q=rockygrass"/>
+    </outline>
+    <outline text="Tech">
+      <outline type="email" text="Startup Strategist" match="stratupai@|startup strategist"/>
+      <outline type="rss" text="The Official Google Blog" xmlUrl="http://googleblog.blogspot.com/atom.xml" htmlUrl="https://blog.google/"/>
+      <outline type="email" text="Letter a Day" match="aletteraday|letter a day|letteraday"/>
+      <outline type="rss" text="Wired Top Stories" xmlUrl="http://feeds.wired.com/wired/index" htmlUrl="https://www.wired.com"/>
+      <outline type="rss" text="Digital Music News" xmlUrl="http://www.digitalmusicnews.com/stories?func=viewRss" htmlUrl="https://www.digitalmusicnews.com/"/>
+    </outline>
+    <outline text="Sports">
+      <outline type="email" text="The Half Marathoner" match="half marathoner"/>
+      <outline type="email" text="The Athletic" match="theathletic|the athletic"/>
+      <outline type="email" text="NYT" match="nytimes|new york times|nyt.1.3.sparkpostmail"/>
+      <outline type="email" text="Sarah Lavender Smith" match="lavender"/>
+      <outline type="rss" text="Trail Runner Magazine" xmlUrl="http://trailrunnermag.com/feed" htmlUrl="https://www.trailrunnermag.com/"/>
+    </outline>
+    <outline text="Dartmouth">
+      <outline type="rss" text="Dartmouth College Athletics" xmlUrl="http://dartmouthsports.com/rss.dbml?db_oem_id=11600&amp;RSS_SPORT_ID=4719&amp;media=news" htmlUrl="https://dartmouthsports.com/"/>
+      <outline type="rss" text="The Dartmouth" xmlUrl="https://www.thedartmouth.com/plugin/feeds/the-dartmouth-articles-feed.xml" htmlUrl="http://www.thedartmouth.com"/>
+      <outline type="rss" text="Rauner Library Blog" xmlUrl="http://raunerlibrary.blogspot.com/feeds/posts/default" htmlUrl="https://raunerlibrary.blogspot.com/"/>
+      <outline type="page" text="Dartmouth Alumni Magazine" xmlUrl="https://dartmouthalumnimagazine.com/news-articles" linkPattern="/articles/" htmlUrl="https://dartmouthalumnimagazine.com/news-articles"/>
+      <outline type="email" text="DAM newsletter" match="dartmouth alumni|dartmouthalumnimagazine"/>
+      <outline type="rss" text="Dartmouth (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCmzAvLjPYUfY0ELVz-TOPbw" htmlUrl="https://www.youtube.com/channel/UCmzAvLjPYUfY0ELVz-TOPbw"/>
+    </outline>
+    <outline text="Gifts">
+      <outline type="rss" text="The Gadgeteer" xmlUrl="http://feeds.feedburner.com/TheGadgeteer" htmlUrl="https://the-gadgeteer.com"/>
+    </outline>
+    <outline text="News">
+      <outline type="email" text="Morning Brew" match="morning brew|morningbrew"/>
+      <outline type="rss" text="trendwatching.com" xmlUrl="http://feeds.feedburner.com/trendwatching" htmlUrl="https://www.trendwatching.com/"/>
+      <outline type="rss" text="The Week" xmlUrl="http://theweek.com/home.rss" htmlUrl="https://theweek.com/"/>
+      <outline type="rss" text="Visual Capitalist" xmlUrl="http://feeds.feedburner.com/visualcapitalist" htmlUrl="https://www.visualcapitalist.com/"/>
+      <outline type="rss" text="The Atlantic" xmlUrl="http://feeds.feedburner.com/TheAtlantic" htmlUrl="https://www.theatlantic.com/"/>
+      <outline type="rss" text="Axios" xmlUrl="https://www.axios.com/feeds/feed.rss" htmlUrl="https://www.axios.com/"/>
+      <outline type="rss" text="Naked Capitalism" xmlUrl="https://www.nakedcapitalism.com/feed" htmlUrl="https://www.nakedcapitalism.com"/>
+      <outline type="rss" text="Seth's Blog" xmlUrl="https://seths.blog/feed/" htmlUrl="https://seths.blog"/>
+      <outline type="rss" text="Associated Press (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC52X5wxOL_s5yw0dQk7NtgA" htmlUrl="https://www.youtube.com/channel/UC52X5wxOL_s5yw0dQk7NtgA"/>
+      <outline type="email" text="Nate Silver" match="natesilver|silver bulletin|nate silver"/>
+      <outline type="email" text="Pocket" match="pocket"/>
+      <outline type="email" text="Graydon Carter AirMail" match="airmail.news|airmail|air mail"/>
+      <outline type="rss" text="Consumer Reports News" xmlUrl="http://news.consumerreports.org/rss.xml" htmlUrl="https://www.consumerreports.org/"/>
+      <outline type="rss" text="NYT Top Stories" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml" htmlUrl="https://nytimes.com"/>
+      <outline type="email" text="WSJ" match="wsj.com|wsj|wall street journal"/>
+      <outline type="email" text="Medium Daily Digest" match="medium daily digest|medium.com"/>
+      <outline type="rss" text="The Lead with Jake Tapper" xmlUrl="http://rss.cnn.com/services/podcasting/thelead/rss.xml" htmlUrl="https://www.cnn.com/audio/podcasts/the-lead-with-jake-tapper"/>
+    </outline>
+    <outline text="Deals">
+      <outline type="email" text="Steep &amp; Cheap" match="steep &amp; cheap|steepandcheap|steep and cheap"/>
+    </outline>
+    <outline text="Linkedin">
+      <outline type="email" text="LinkedIn" match="linkedin"/>
+    </outline>
+    <outline text="ski">
+      <outline type="rss" text="Grand Nordic (Cross Country Ski)" xmlUrl="https://skigrandnordic.org/feed/" htmlUrl="https://skigrandnordic.org"/>
+      <outline type="rss" text="Monarch Mountain" xmlUrl="https://www.skimonarch.com/feed/" htmlUrl="https://skimonarch.com/"/>
+    </outline>
+    <outline text="Travel">
+      <outline type="email" text="US Travel SmartBrief" match="smartbrief"/>
+      <outline type="rss" text="Colorado Trail Foundation" xmlUrl="https://coloradotrail.org/feed/" htmlUrl="https://coloradotrail.org/"/>
+    </outline>
+    <outline text="Help">
+      <outline type="rss" text="Mr. Money Mustache" xmlUrl="http://feeds.feedburner.com/MrMoneyMustache" htmlUrl="https://www.mrmoneymustache.com"/>
+      <outline type="email" text="Money with Katie" match="money with katie|moneywithkatie"/>
+    </outline>
+    <outline text="friends">
+      <outline type="rss" text="Evergreen and Beyond" xmlUrl="https://evergreenandbeyond.com/f.atom" htmlUrl="https://evergreenandbeyond.com"/>
+      <outline type="rss" text="8.25 Miles" xmlUrl="https://3keristarr.wordpress.com/feed/" htmlUrl="https://3keristarr.wordpress.com"/>
+      <outline type="rss" text="Mitchell Epner on Law" xmlUrl="https://mitchellepner.substack.com/feed" htmlUrl="https://mitchellepner.substack.com"/>
+    </outline>
+    <outline text="longform">
+      <outline type="rss" text="The Cut" xmlUrl="https://www.thecut.com/feeds/flipboard.rss" htmlUrl="https://www.thecut.com"/>
+      <outline type="rss" text="Stat Significant" xmlUrl="https://www.statsignificant.com/feed" htmlUrl="https://www.statsignificant.com"/>
+    </outline>
+    <outline text="Maine">
+      <outline type="rss" text="&quot;sutton island&quot; maine (Google News)" xmlUrl="https://news.google.com/rss/search?hl=en-US&amp;gl=US&amp;ceid=US:en&amp;q=%22sutton+island%22+maine" htmlUrl="https://news.google.com/search?q=%22sutton+island%22+maine"/>
+      <outline type="rss" text="&quot;cranberry isles&quot; (Google News)" xmlUrl="https://news.google.com/rss/search?hl=en-US&amp;gl=US&amp;ceid=US:en&amp;q=%22cranberry+isles%22" htmlUrl="https://news.google.com/search?q=%22cranberry+isles%22"/>
+      <outline type="rss" text="&quot;seal harbor&quot; maine (Google News)" xmlUrl="https://news.google.com/rss/search?hl=en-US&amp;gl=US&amp;ceid=US:en&amp;q=%22seal+harbor%22+maine" htmlUrl="https://news.google.com/search?q=%22seal+harbor%22+maine"/>
+      <outline type="email" text="Bar Harbor Story" match="bar harbor story|barharborstory"/>
+      <outline type="email" text="MDI Islander" match="mdislander|islander"/>
+      <outline type="rss" text="MDI Islander top stories" xmlUrl="https://www.mdislander.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc&amp;k%5B%5D=%23topstory" htmlUrl="https://www.mdislander.com/"/>
+      <outline type="rss" text="The Quietside Journal" xmlUrl="https://theqsjournal.substack.com/feed/" htmlUrl="https://theqsjournal.substack.com"/>
+      <!-- Working Waterfront comes before Island Institute: same publisher, first match wins -->
+      <outline type="email" text="Working Waterfront" match="publications@islandinstitute.org|working waterfront|workingwaterfront"/>
+      <outline type="email" text="Island Institute (newsletter)" match="info@islandinstitute.org|island institute|islandinstitute"/>
+      <outline type="rss" text="Island Institute" xmlUrl="https://www.islandinstitute.org/feed/" htmlUrl="https://www.islandinstitute.org"/>
+      <outline type="rss" text="Cranberry Report – Island Institute" xmlUrl="https://www.islandinstitute.org/working-waterfront-category/cranberry-report/feed/" htmlUrl="https://www.islandinstitute.org"/>
+      <outline type="rss" text="Down East" xmlUrl="http://www.downeast.com/rss.xml" htmlUrl="https://downeast.com/"/>
+      <outline type="rss" text="TimberHomes Vermont" xmlUrl="https://timberhomesllc.com/feed/" htmlUrl="https://timberhomesllc.com"/>
+    </outline>
+    <outline text="Alerts">
+      <outline type="rss" text="Jefferson County weather alerts (NWS)" xmlUrl="https://api.weather.gov/alerts/active.atom?zone=COC059" htmlUrl="https://alerts.weather.gov/search?zone=COC059"/>
+      <outline type="rss" text="Jeffco countywide alerts" xmlUrl="https://www.jeffco.us/RSSFeed.aspx?ModID=63&amp;CID=Countywide-ALERTS-34" htmlUrl="https://www.jeffco.us/"/>
+      <outline type="rss" text="Google Workspace Status" xmlUrl="http://www.google.com/appsstatus/rss/en" htmlUrl="https://www.google.com/appsstatus/dashboard/"/>
+    </outline>
+    <outline text="Colorado">
+      <outline type="rss" text="Denver Gazette" xmlUrl="https://www.denvergazette.com/feed/" htmlUrl="https://www.denvergazette.com/"/>
+      <outline type="rss" text="My Mountain Town Events" xmlUrl="http://mymountaintown.com/index.php?option=com_jevents&amp;task=modlatest.rss&amp;format=feed&amp;type=rss&amp;modid=103" htmlUrl="https://mymountaintown.com"/>
+      <outline type="rss" text="Colorado Public Radio" xmlUrl="https://www.cpr.org/feed/" htmlUrl="https://www.cpr.org"/>
+      <outline type="rss" text="The Colorado Sun" xmlUrl="https://coloradosun.com/feed/" htmlUrl="https://coloradosun.com/"/>
+      <outline type="rss" text="Denver Westword" xmlUrl="https://www.westword.com/denver/Rss.xml" htmlUrl="https://www.westword.com"/>
+      <outline type="email" text="Evening Post (Denver Post)" match="denver post|denverpost"/>
+      <outline type="rss" text="Rocky Mountain Voice" xmlUrl="https://rockymountainvoice.com/feed/" htmlUrl="https://rockymountainvoice.com"/>
+      <outline type="email" text="Sportsland" match="cotlns-newsletter-sports|sportsland"/>
+      <outline type="rss" text="Complete Colorado" xmlUrl="https://completecolorado.com/pagetwo/feed/" htmlUrl="https://completecolorado.com/"/>
+      <outline type="rss" text="Canyon Courier (Google News)" xmlUrl="https://news.google.com/rss/search?q=site:canyoncourier.com&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" htmlUrl="https://www.canyoncourier.com/"/>
+      <outline type="rss" text="Canyon Courier (Google Alert)" xmlUrl="https://www.google.com/alerts/feeds/10253289015404799337/1540123155537891498"/>
+      <outline type="rss" text="Conifer 4a (Google Alert)" xmlUrl="https://www.google.com/alerts/feeds/10253289015404799337/7617636233537036701"/>
+      <outline type="page" text="The Mountain-Ear" xmlUrl="https://themtnear.com/community-news/" linkPattern="/stories/" htmlUrl="https://themtnear.com/community-news/"/>
+      <outline type="page" text="Rocky Mountain PBS" xmlUrl="https://www.rmpbs.org/news" linkPattern="re:^(https://www\.rmpbs\.org)?/news/[^/]+/[^/?#]+" htmlUrl="https://www.rmpbs.org/news"/>
+      <outline type="page" text="RMPBS: Cormac McCrimmon" xmlUrl="https://www.rmpbs.org/staff/cormac-mccrimmon" linkPattern="re:^(https://www\.rmpbs\.org)?/news/[^/]+/[^/?#]+" htmlUrl="https://www.rmpbs.org/staff/cormac-mccrimmon"/>
+      <outline type="rss" text="Colorado Community Media (Arvada, Golden, Littleton…)" xmlUrl="https://www.coloradocommunitymedia.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.coloradocommunitymedia.com/"/>
+      <outline type="rss" text="Chaffee County Times" xmlUrl="https://www.chaffeecountytimes.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.chaffeecountytimes.com/"/>
+      <outline type="rss" text="Denver Post: Jefferson County" xmlUrl="https://www.denverpost.com/tag/jefferson-county/feed/" htmlUrl="https://www.denverpost.com/tag/jefferson-county/"/>
+      <outline type="rss" text="Evergreen Colorado (Google News)" xmlUrl="https://news.google.com/rss/search?q=%22Evergreen+Colorado%22&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" htmlUrl="https://news.google.com/search?q=%22Evergreen+Colorado%22"/>
+      <outline type="rss" text="Sky-Hi News" xmlUrl="http://www.skyhidailynews.com/csp/mediapool/sites/SwiftShared/assets/csp/rssCategoryFeed.csp?pub=SkyHiDaily&amp;sectionId=817&amp;sectionLabel=News" htmlUrl="https://www.skyhinews.com"/>
+      <outline type="email" text="Next Door" match="nextdoor"/>
+      <outline type="rss" text="5280 Magazine" xmlUrl="http://www.5280.com/blog/wp-rss.php" htmlUrl="https://5280.com/"/>
+      <outline type="email" text="Bucket List" match="bucket list"/>
+      <outline type="email" text="Foothills Forward" match="foothillsforward|foothills forward"/>
+      <outline type="email" text="Colorado Community Media" match="coloradocommunitymedia|colorado community media|jeffcotranscript|arvadapress|littletonindependent|cotln.org|highlandsranchherald|douglascountynewspress|westminster-window"/>
+      <outline type="email" text="Patch" match="patch.com"/>
+      <outline type="email" text="Hey Denver" match="denver@citycast.fm|hey denver|heydenver"/>
+      <outline type="rss" text="Denverite" xmlUrl="http://www.denverite.com/feed/" htmlUrl="https://denverite.com"/>
+      <outline type="rss" text="Colorado Serenity Online" xmlUrl="https://coloradoserenity.com/feed/" htmlUrl="https://coloradoserenity.com/"/>
+      <outline type="rss" text="Denver on HuffPost" xmlUrl="http://www.huffingtonpost.com/feeds/verticals/denver/index.xml" htmlUrl="https://www.huffpost.com/"/>
+      <outline type="rss" text="303 Magazine" xmlUrl="https://303magazine.com/feed/" htmlUrl="https://303magazine.com/"/>
+      <outline type="rss" text="Colorado Runner" xmlUrl="http://www.coloradorunnermag.com/feed/" htmlUrl="https://www.coloradorunnermag.com/"/>
+      <outline type="rss" text="Colorado Fourteeners Initiative" xmlUrl="https://www.14ers.org/feed/" htmlUrl="https://www.14ers.org/"/>
+      <outline type="rss" text="Ark Valley Voice" xmlUrl="https://arkvalleyvoice.com/feed/" htmlUrl="https://arkvalleyvoice.com/"/>
+      <outline type="rss" text="The Flume" xmlUrl="http://www.theflume.com/search/?q=&amp;t=article&amp;l=100&amp;d=&amp;d1=&amp;d2=&amp;s=start_time&amp;sd=desc&amp;c%5B%5D=news,news/*&amp;f=rss" htmlUrl="https://www.theflume.com/"/>
+      <outline type="rss" text="eTown" xmlUrl="https://www.etown.org/feed/" htmlUrl="https://www.etown.org/"/>
+      <outline type="rss" text="The Denver Ear" xmlUrl="http://www.thedenverear.com/feed/" htmlUrl="https://www.thedenverear.com"/>
+    </outline>
+    <outline text="music">
+      <outline type="rss" text="JamBase Music News" xmlUrl="http://feeds.feedburner.com/jambase" htmlUrl="https://www.jambase.com/"/>
+      <outline type="rss" text="AllMusic Blog" xmlUrl="http://www.allmusic.com/rss" htmlUrl="https://www.allmusic.com/blog/"/>
+      <outline type="rss" text="Cover Me" xmlUrl="https://www.covermesongs.com/feed" htmlUrl="https://www.covermesongs.com"/>
+      <outline type="rss" text="Bluegrass Today" xmlUrl="https://bluegrasstoday.com/feed/" htmlUrl="https://bluegrasstoday.com/"/>
+      <outline type="rss" text="NPR's Mountain Stage" xmlUrl="https://feedpress.me/mountainstagepodcast" htmlUrl="https://mountainstage.org/"/>
+      <outline type="rss" text="Chris K's Colorado Playlist" xmlUrl="https://coloradoplaylist.com/feed/" htmlUrl="https://coloradoplaylist.com"/>
+      <outline type="rss" text="The Pudding" xmlUrl="https://pudding.cool/rss.xml" htmlUrl="https://pudding.cool"/>
+      <outline type="email" text="Pollstar" match="pollstar"/>
+      <outline type="email" text="JamBase (newsletter)" match="jambase"/>
+      <outline type="email" text="Ticket News" match="ticketnews|ticket news"/>
+    </outline>
+    <outline text="Cooking">
+      <outline type="email" text="Smitten Kitchen" match="smitten"/>
+    </outline>
+  </body>
+</opml>

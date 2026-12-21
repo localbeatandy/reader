@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbf9,#16171a);--side:light-dark(#f1f1ec,#1d1f23);--line:light-dark(#e2e2dc,#2c2f35);
+  --ink:light-dark(#1b1c1f,#e9e9e6);--mute:light-dark(#6b6d73,#9a9ca3);--acc:light-dark(#1f6f5c,#5cc7a8);
+  --sel:light-dark(#e6efe9,#21302b);--star:#d99a00}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;border-radius:8px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:250px 380px 1fr;height:100%}
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.brand{padding:18px 16px 10px;display:flex;align-items:center;justify-content:space-between}
+.brand h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-.01em}
+.nav{overflow-y:auto;padding:4px 8px 16px;flex:1}
+.nav button{display:flex;width:100%;align-items:center;gap:8px;padding:7px 10px;text-align:left;min-height:36px}
+.nav button:hover{background:var(--line)}
+.nav button.on{background:var(--sel);color:var(--acc);font-weight:600}
+.nav .n{margin-left:auto;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.nav .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .err{color:#c0392b;font-size:12px}
+.folder{font-size:12px;font-weight:600;color:var(--mute);padding:14px 10px 4px;display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.folder .n{margin-left:auto}
+.feeds.hide{display:none}
+.foot{padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.foot a{color:var(--mute)}
+/* list */
+.list{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;gap:6px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.bar input{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.iconb{min-width:38px;height:38px;display:grid;place-items:center;color:var(--mute)}
+.iconb:hover{background:var(--line);color:var(--ink)}
+.iconb.on{color:var(--acc)}
+.vt{padding:12px 14px 6px;display:flex;align-items:baseline;gap:8px}
+.vt h2{font-size:20px;margin:0;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt span{color:var(--mute);font-size:13px;white-space:nowrap}
+.items{overflow-y:auto;flex:1}
+.it{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:0;border-bottom:1px solid var(--line)}
+.it:hover{background:var(--side)}
+.it.on{background:var(--sel)}
+.it .m{font-size:12px;color:var(--mute);display:flex;gap:6px}
+.it .m b{font-weight:600;color:var(--acc);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .m time{margin-left:auto;white-space:nowrap}
+.it h3{font-size:15px;margin:3px 0;line-height:1.35;font-weight:600}
+.it p{margin:0;font-size:13px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.it.read h3{font-weight:400;color:var(--mute)}
+.it .s{color:var(--star)}
+.empty{padding:48px 24px;text-align:center;color:var(--mute)}
+/* article */
+.art{overflow-y:auto}
+.art article{max-width:720px;margin:0 auto;padding:40px clamp(18px,4vw,48px) 80px}
+.art .src{font-size:13px;color:var(--acc);font-weight:600}
+.art h1{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(26px,3vw,36px);line-height:1.15;margin:8px 0 10px;text-wrap:balance}
+.art .meta{font-size:13px;color:var(--mute);margin-bottom:18px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.acts a,.acts button{border:1px solid var(--line);padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.acts a.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0e1512)}
+.body{font-family:"Source Serif 4",Georgia,serif;font-size:18px;line-height:1.65}
+.body img{max-width:100%;height:auto;border-radius:6px}
+.body a{color:var(--acc)}
+.body pre{overflow-x:auto;background:var(--side);padding:12px;border-radius:8px;font-size:14px}
+.body blockquote{margin:0;padding-left:16px;border-left:3px solid var(--line);color:var(--mute)}
+.body table{border-collapse:collapse;display:block;overflow-x:auto}
+.body td,.body th{border:1px solid var(--line);padding:4px 8px}
+.art .back,.art .top{display:none}
+.welcome{height:100%;display:grid;place-items:center;color:var(--mute);text-align:center;padding:24px}
+.welcome kbd{border:1px solid var(--line);border-radius:4px;padding:0 5px;font:12px Inter,sans-serif}
+.menu{display:none}
+.lock{position:fixed;inset:0;z-index:10;background:var(--bg);display:none;place-items:center;padding:24px}
+.lock.show{display:grid}
+.lock form{width:min(360px,100%);display:grid;gap:12px}
+.lock h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.lock p{margin:0;color:var(--mute)}
+.lock input{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.lock button{background:var(--acc);color:light-dark(#fff,#0e1512);padding:12px;font-weight:600;min-height:44px}
+.lock .bad{color:#c0392b;min-height:1.4em;font-size:14px}
+.loading{color:var(--mute);font-family:Inter,sans-serif;font-size:15px}
+@media (max-width:1100px){.app{grid-template-columns:220px 320px 1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 20% 0 0;z-index:5;transform:translateX(-105%);transition:transform .2s}
+  .side.open{box-shadow:0 0 40px #0004}
+  .side.open{transform:none}
+  .menu{display:grid}
+  .art{position:fixed;inset:0;background:var(--bg);z-index:4;display:none}
+  .app.reading .art{display:block}
+  .art .top{display:flex}.art .back{display:inline-flex}
+  .art article{padding-top:16px}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}
+</style>
+</head>
+<body>
+<div class="lock" id="lock"><form id="lockf">
+  <h2>My Reader</h2>
+  <p>Enter your reader password. This device will remember it.</p>
+  <input id="pw" type="password" autocomplete="current-password" aria-label="Password" required>
+  <div class="bad" id="bad" role="alert"></div>
+  <button type="submit">Unlock</button>
+</form></div>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="brand"><h1>My Reader</h1>
+      <button class="iconb" id="refresh" title="Reload articles (r)" aria-label="Reload">↻</button></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot" id="foot">Loading…</div>
+  </aside>
+  <section class="list">
+    <div class="bar">
+      <button class="iconb menu" id="menu" aria-label="Feeds">☰</button>
+      <input id="q" type="search" placeholder="Search articles" aria-label="Search">
+      <button class="iconb on" id="unread" title="Show unread only (u)" aria-pressed="true">●</button>
+      <button class="iconb" id="markall" title="Mark all here as read (shift+a)">✓</button>
+    </div>
+    <div class="vt"><h2 id="vtitle">All articles</h2><span id="vcount"></span></div>
+    <div class="items" id="items"></div>
+  </section>
+  <main class="art" id="art"><div class="welcome"><div>
+    <p>Pick an article to read.</p>
+    <p><kbd>j</kbd>/<kbd>k</kbd> next / previous · <kbd>o</kbd> open original · <kbd>s</kbd> save · <kbd>m</kbd> toggle read</p>
+  </div></div></main>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+let data = {feeds: [], items: [], built: 0};
+let read = new Set(store.get('rd.read', []));
+let saved = store.get('rd.saved', {});           // id -> item copy, so saves outlive the 30-day window
+let collapsed = new Set(store.get('rd.collapsed', []));
+let view = store.get('rd.view', {type: 'all'});
+let unreadOnly = store.get('rd.unreadOnly', true);
+let current = null, shown = [];
+
+const feedBy = () => Object.fromEntries(data.feeds.map(f => [f.url, f]));
+const ago = t => {
+  const s = Date.now() / 1000 - t;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm';
+  if (s < 86400) return Math.round(s / 3600) + 'h';
+  if (s < 86400 * 7) return Math.round(s / 86400) + 'd';
+  return new Date(t * 1000).toLocaleDateString(undefined, {month: 'short', day: 'numeric'});
+};
+const persist = () => { store.set('rd.read', [...read]); store.set('rd.saved', saved); };
+
+let cryptoKey = null, keySalt = '';
+const bodies = {};          // day -> {id: html}
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pw, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt: b64(salt), iterations: iter},
+    base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+}
+async function openBlob(obj) {
+  if (!obj || !obj.data || !obj.iv) return obj;            // not encrypted
+  if (!cryptoKey || keySalt !== obj.salt) {
+    const pw = store.get('rd.pw', '');
+    if (!pw) throw new Error('locked');
+    cryptoKey = await deriveKey(pw, obj.salt, obj.iter); keySalt = obj.salt;
+  }
+  let pt;
+  try { pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(obj.iv)}, cryptoKey, b64(obj.data)); }
+  catch { cryptoKey = null; throw new Error('locked'); }
+  const text = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return JSON.parse(text);
+}
+async function getJSON(url) {
+  const r = await fetch(url + '?t=' + Math.floor(Date.now() / 60000));
+  if (!r.ok) throw new Error(r.status);
+  return openBlob(await r.json());
+}
+async function bodyFor(i) {
+  const day = new Date(i.time * 1000).toISOString().slice(0, 10);
+  if (!bodies[day]) bodies[day] = getJSON('c/' + day + '.json').catch(() => ({}));
+  return (await bodies[day])[i.id] || '';
+}
+function showLock(msg) {
+  $('#lock').classList.add('show'); $('#bad').textContent = msg || ''; $('#pw').focus();
+}
+$('#lockf').addEventListener('submit', e => {
+  e.preventDefault();
+  store.set('rd.pw', $('#pw').value); cryptoKey = null;
+  for (const k in bodies) delete bodies[k];
+  $('#bad').textContent = 'Unlocking…'; load(true);
+});
+
+async function load(fromLock) {
+  $('#foot').textContent = 'Loading…';
+  try {
+    data = await getJSON('index.json');
+    $('#lock').classList.remove('show');
+  } catch (e) {
+    if (e.message === 'locked') return showLock(fromLock ? 'That password didn’t work.' : '');
+    $('#foot').textContent = 'Could not load articles (' + e.message + ')';
+    return;
+  }
+  // Forget read marks for articles that have aged out.
+  const ids = new Set(data.items.map(i => i.id));
+  read = new Set([...read].filter(id => ids.has(id)));
+  persist();
+  render();
+}
+
+function itemsFor(v) {
+  let list = v.type === 'saved' ? Object.values(saved).sort((a, b) => b.time - a.time) : data.items;
+  const fb = feedBy();
+  if (v.type === 'feed') list = list.filter(i => i.feed === v.id);
+  if (v.type === 'folder') list = list.filter(i => fb[i.feed]?.folder === v.id);
+  return list;
+}
+
+function renderNav() {
+  const fb = feedBy();
+  const unread = {};
+  for (const i of data.items) if (!read.has(i.id)) unread[i.feed] = (unread[i.feed] || 0) + 1;
+  const total = Object.values(unread).reduce((a, b) => a + b, 0);
+  const folders = {};
+  for (const f of data.feeds) (folders[f.folder] ||= []).push(f);
+  const on = (t, id) => view.type === t && (id === undefined || view.id === id) ? ' on' : '';
+  let h = `<button data-t="all" class="${on('all')}"><span class="name">All articles</span><span class="n">${total || ''}</span></button>
+    <button data-t="saved" class="${on('saved')}"><span class="name">★ Saved</span><span class="n">${Object.keys(saved).length || ''}</span></button>`;
+  for (const name of Object.keys(folders).sort((a, b) => a.localeCompare(b))) {
+    const fs = folders[name].sort((a, b) => a.title.localeCompare(b.title));
+    const n = fs.reduce((a, f) => a + (unread[f.url] || 0), 0);
+    const c = collapsed.has(name);
+    h += `<div class="folder" data-fold="${esc(name)}">${c ? '▸' : '▾'} <span data-t="folder" data-id="${esc(name)}">${esc(name)}</span><span class="n">${n || ''}</span></div>
+      <div class="feeds${c ? ' hide' : ''}">` +
+      fs.map(f => `<button data-t="feed" data-id="${esc(f.url)}" class="${on('feed', f.url)}" title="${esc(f.error ? 'Last fetch failed: ' + f.error : f.title)}">
+        <span class="name">${esc(f.title)}</span>${f.error ? '<span class="err">!</span>' : ''}<span class="n">${unread[f.url] || ''}</span></button>`).join('') +
+      `</div>`;
+  }
+  $('#nav').innerHTML = h;
+  const errs = data.feeds.filter(f => f.error).length;
+  $('#foot').innerHTML = `Updated ${data.built ? ago(data.built) + ' ago' : '—'} · ${data.feeds.length} feeds` +
+    (errs ? ` · ${errs} failing` : '') + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
+  $('#lockme')?.addEventListener('click', e => { e.preventDefault(); store.set('rd.pw', ''); location.reload(); });
+  document.title = total ? `(${total}) My Reader` : 'My Reader';
+}
+
+function renderList() {
+  const fb = feedBy();
+  const q = $('#q').value.trim().toLowerCase();
+  let list = itemsFor(view);
+  if (unreadOnly && view.type !== 'saved') list = list.filter(i => !read.has(i.id) || (current && i.id === current.id));
+  if (q) list = list.filter(i => (i.title + ' ' + i.snippet + ' ' + (fb[i.feed]?.title || '')).toLowerCase().includes(q));
+  shown = list;
+  $('#vtitle').textContent = view.type === 'all' ? 'All articles' : view.type === 'saved' ? 'Saved' :
+    view.type === 'folder' ? view.id : (fb[view.id]?.title || 'Feed');
+  const nUnread = list.filter(i => !read.has(i.id)).length;
+  $('#vcount').textContent = view.type === 'saved' ? (list.length || '') + '' : nUnread ? `${nUnread} unread` : '';
+  $('#items').innerHTML = list.length ? list.slice(0, 500).map(i => `
+    <button class="it${read.has(i.id) ? ' read' : ''}${current && current.id === i.id ? ' on' : ''}" data-id="${esc(i.id)}">
+      <div class="m"><b>${esc(fb[i.feed]?.title || '')}</b>${saved[i.id] ? '<span class="s">★</span>' : ''}<time>${ago(i.time)}</time></div>
+      <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></button>`).join('')
+    : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}</div>`;
+  $('#unread').classList.toggle('on', unreadOnly);
+  $('#unread').setAttribute('aria-pressed', unreadOnly);
+}
+
+function render() { renderNav(); renderList(); }
+
+async function openItem(i) {
+  current = i;
+  read.add(i.id); persist();
+  const f = feedBy()[i.feed];
+  const date = new Date(i.time * 1000).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'});
+  const link = /^https?:\/\//.test(i.link) ? i.link : '';
+  // i.content was sanitized by build.py (nh3) before publishing.
+  $('#art').innerHTML = `<article>
+    <div class="acts top"><button class="back" id="back">← Back</button></div>
+    <div class="src">${esc(f?.title || '')}</div>
+    <h1>${esc(i.title)}</h1>
+    <div class="meta">${i.author ? esc(i.author) + ' · ' : ''}${esc(date)}</div>
+    <div class="acts">
+      ${link ? `<a class="pri" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>` : ''}
+      <button id="star">${saved[i.id] ? '★ Saved' : '☆ Save'}</button>
+      <button id="unr">Mark unread</button>
+    </div>
+    <div class="body" id="body"><p class="loading">Loading…</p></div></article>`;
+  $('#art').scrollTop = 0;
+  $('#app').classList.add('reading');
+  const fill = html => {
+    if (current !== i) return;
+    // Bodies were sanitized by build.py (nh3) before publishing.
+    $('#body').innerHTML = html || (i.snippet ? '<p>' + esc(i.snippet) + '</p>' : '<p class="loading">No preview for this one — use Open original.</p>');
+    for (const a of $('#body').querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  };
+  if (i.content !== undefined) fill(i.content); else bodyFor(i).then(fill);
+  $('#back').onclick = () => $('#app').classList.remove('reading');
+  $('#star').onclick = () => toggleSave(i);
+  $('#unr').onclick = () => { read.delete(i.id); persist(); render(); };
+  render();
+  $(`.it[data-id="${CSS.escape(i.id)}"]`)?.scrollIntoView({block: 'nearest'});
+}
+
+async function toggleSave(i) {
+  if (saved[i.id]) delete saved[i.id];
+  else saved[i.id] = {...i, content: (i.content ?? await bodyFor(i)).slice(0, 60000)};
+  persist();
+  if ($('#star')) $('#star').textContent = saved[i.id] ? '★ Saved' : '☆ Save';
+  render();
+}
+
+function step(d) {
+  if (!shown.length) return;
+  const idx = current ? shown.findIndex(i => i.id === current.id) : -1;
+  const next = shown[Math.min(shown.length - 1, Math.max(0, idx + d))];
+  if (next) openItem(next);
+}
+
+function setView(v) {
+  view = v; store.set('rd.view', v); current = null;
+  $('#side').classList.remove('open');
+  renderNav(); renderList(); $('#items').scrollTop = 0;
+}
+
+$('#nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]');
+  if (b) return setView(b.dataset.id ? {type: b.dataset.t, id: b.dataset.id} : {type: b.dataset.t});
+  const fold = e.target.closest('[data-fold]');
+  if (fold) {
+    const n = fold.dataset.fold;
+    collapsed.has(n) ? collapsed.delete(n) : collapsed.add(n);
+    store.set('rd.collapsed', [...collapsed]); renderNav();
+  }
+});
+$('#items').addEventListener('click', e => {
+  const b = e.target.closest('.it');
+  if (!b) return;
+  const id = b.dataset.id;
+  const i = shown.find(x => x.id === id);
+  if (i) openItem(i);
+});
+$('#q').addEventListener('input', renderList);
+$('#unread').onclick = () => { unreadOnly = !unreadOnly; store.set('rd.unreadOnly', unreadOnly); renderList(); };
+const markAll = () => { for (const i of itemsFor(view)) read.add(i.id); persist(); render(); };
+const markBtn = $('#markall');
+markBtn.onclick = () => {
+  if (markBtn.dataset.confirm) { delete markBtn.dataset.confirm; markBtn.textContent = '✓'; return markAll(); }
+  markBtn.dataset.confirm = 1; markBtn.textContent = 'Sure?';
+  setTimeout(() => { delete markBtn.dataset.confirm; markBtn.textContent = '✓'; }, 3000);
+};
+$('#refresh').onclick = load;
+$('#menu').onclick = () => $('#side').classList.toggle('open');
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'j' || k === 'ArrowDown' && e.target === document.body) { step(1); e.preventDefault(); }
+  else if (k === 'k' || k === 'ArrowUp' && e.target === document.body) { step(-1); e.preventDefault(); }
+  else if (k === 'o' && current?.link) window.open(current.link, '_blank', 'noopener');
+  else if (k === 's' && current) toggleSave(current);
+  else if (k === 'm' && current) { read.has(current.id) ? read.delete(current.id) : read.add(current.id); persist(); render(); }
+  else if (k === 'u') $('#unread').click();
+  else if (k === 'A' && e.shiftKey) markAll();
+  else if (k === 'r') load();
+  else if (k === '/') { $('#q').focus(); e.preventDefault(); }
+  else if (k === 'Escape') $('#app').classList.remove('reading');
+});
+// Pick up new articles when you come back to the tab.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() / 1000 - data.built > 3600) load();
+});
+load();
+}
+</script>
+</body>
+</html>
