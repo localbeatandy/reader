@@ -172,8 +172,6 @@
       <outline type="email" text="Sportsland" match="cotlns-newsletter-sports|sportsland"/>
       <outline type="rss" text="Complete Colorado" xmlUrl="https://completecolorado.com/pagetwo/feed/" htmlUrl="https://completecolorado.com/"/>
       <outline type="rss" text="Canyon Courier (Google News)" xmlUrl="https://news.google.com/rss/search?q=site:canyoncourier.com&amp;hl=en-US&amp;gl=US&amp;ceid=US:en" htmlUrl="https://www.canyoncourier.com/"/>
-      <outline type="rss" text="Canyon Courier (Google Alert)" xmlUrl="https://www.google.com/alerts/feeds/10253289015404799337/1540123155537891498"/>
-      <outline type="rss" text="Conifer 4a (Google Alert)" xmlUrl="https://www.google.com/alerts/feeds/10253289015404799337/7617636233537036701"/>
       <outline type="page" text="The Mountain-Ear" xmlUrl="https://themtnear.com/community-news/" linkPattern="/stories/" htmlUrl="https://themtnear.com/community-news/"/>
       <outline type="page" text="Rocky Mountain PBS" xmlUrl="https://www.rmpbs.org/news" linkPattern="re:^(https://www\.rmpbs\.org)?/news/[^/]+/[^/?#]+" htmlUrl="https://www.rmpbs.org/news"/>
       <outline type="rss" text="Colorado Community Media (Arvada, Golden, Littleton…)" xmlUrl="https://www.coloradocommunitymedia.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc" htmlUrl="https://www.coloradocommunitymedia.com/"/>
