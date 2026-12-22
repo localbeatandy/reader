@@ -26,7 +26,7 @@
       <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net"/>
       <!-- Daily briefing -->
       <outline type="email" text="The Rundown AI" match="rundown"/>
-      <outline type="rss" text="Ben's Bites" xmlUrl="https://bensbites.substack.com/feed" htmlUrl="https://www.bensbites.com"/>
+      <outline type="rss" text="Ben's Bites" xmlUrl="https://www.bensbites.com/feed" htmlUrl="https://www.bensbites.com"/>
       <outline type="rss" text="The Batch (DeepLearning.AI)" xmlUrl="https://rsshub.bestblogs.dev/deeplearning/the-batch" htmlUrl="https://www.deeplearning.ai/the-batch"/>
     </outline>
     <outline text="Localbeat">
