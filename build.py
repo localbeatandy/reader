@@ -438,7 +438,11 @@ def main():
         by_day.setdefault(day_of(i["time"]), {})[i["id"]] = i.pop("content", "")
     for d, bodies in by_day.items():
         (OUT / "c" / f"{d}.json").write_bytes(dump(bodies))
-    index = {"built": int(time.time()), "encrypted": bool(KEY), "feeds": feeds, "items": items}
+    settings = {}
+    if (ROOT / "settings.json").exists():
+        settings = json.loads((ROOT / "settings.json").read_text())
+    index = {"built": int(time.time()), "encrypted": bool(KEY), "feeds": feeds, "items": items,
+             "readBefore": settings.get("read_before")}
     (OUT / "index.json").write_bytes(dump(index))
     shutil.copy(ROOT / "reader.html", OUT / "index.html")
     (OUT / ".nojekyll").write_text("")
