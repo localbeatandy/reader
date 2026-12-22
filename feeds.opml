@@ -147,7 +147,7 @@
       <outline type="email" text="Bar Harbor Story" match="bar harbor story|barharborstory"/>
       <outline type="email" text="MDI Islander" match="mdislander|islander"/>
       <outline type="rss" text="MDI Islander top stories" xmlUrl="https://www.mdislander.com/search/?f=rss&amp;t=article&amp;l=50&amp;s=start_time&amp;sd=desc&amp;k%5B%5D=%23topstory" htmlUrl="https://www.mdislander.com/"/>
-      <outline type="rss" text="The Quietside Journal" xmlUrl="https://theqsjournal.substack.com/feed/" htmlUrl="https://theqsjournal.substack.com"/>
+      <outline type="email" text="The Quietside Journal" match="theqsjournal@substack.com|quietside"/>
       <!-- Working Waterfront comes before Island Institute: same publisher, first match wins -->
       <outline type="email" text="Working Waterfront" match="publications@islandinstitute.org|working waterfront|workingwaterfront"/>
       <outline type="email" text="Island Institute (newsletter)" match="info@islandinstitute.org|island institute|islandinstitute"/>
