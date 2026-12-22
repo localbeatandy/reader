@@ -12,6 +12,22 @@
                       start it with re: to use a regular expression instead)
   -->
   <body>
+    <!-- Newsletters matched first (first match wins), so NYT Cooking and Wirecutter don't fall into "New York Times" -->
+    <outline text="Cooking">
+      <outline type="email" text="NYT Cooking" match="nyt cooking|cooking@nytimes"/>
+    </outline>
+    <outline text="Gifts">
+      <outline type="email" text="Wirecutter" match="wirecutter"/>
+    </outline>
+    <outline text="Evergreen events">
+      <outline type="email" text="Foothill Crew" match="foothillcrew"/>
+      <outline type="email" text="Jeffco Crew" match="jeffcocrew"/>
+      <outline type="email" text="Canyon Courier (newsletter)" match="canyon-courier@"/>
+      <outline type="email" text="285 Hustler" match="285hustler"/>
+      <outline type="email" text="Snowpack Taproom" match="squaremktg|snowpack"/>
+      <outline type="email" text="Evergreen Arts" match="evergreenarts"/>
+      <outline type="email" text="Macaroni Kid" match="macaronikid"/>
+    </outline>
     <outline text="Visionaries">
       <outline type="rss" text="Chamath Palihapitiya" xmlUrl="https://chamath.substack.com/feed" htmlUrl="https://chamath.substack.com"/>
     </outline>
@@ -26,6 +42,8 @@
       <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net"/>
       <!-- Daily briefing -->
       <outline type="email" text="The Rundown AI" match="rundown"/>
+      <outline type="email" text="TLDR" match="tldrnewsletter|tldr"/>
+      <outline type="email" text="There's an AI for That" match="theresanaiforthat"/>
       <outline type="rss" text="Ben's Bites" xmlUrl="https://www.bensbites.com/feed" htmlUrl="https://www.bensbites.com"/>
       <outline type="rss" text="The Batch (DeepLearning.AI)" xmlUrl="https://rsshub.bestblogs.dev/deeplearning/the-batch" htmlUrl="https://www.deeplearning.ai/the-batch"/>
     </outline>
@@ -63,7 +81,6 @@
     <outline text="Sports">
       <outline type="email" text="The Half Marathoner" match="half marathoner"/>
       <outline type="email" text="The Athletic" match="theathletic|the athletic"/>
-      <outline type="email" text="NYT" match="nytimes|new york times|nyt.1.3.sparkpostmail"/>
       <outline type="email" text="Sarah Lavender Smith" match="lavender"/>
       <outline type="rss" text="Trail Runner Magazine" xmlUrl="http://trailrunnermag.com/feed" htmlUrl="https://www.trailrunnermag.com/"/>
     </outline>
@@ -72,7 +89,7 @@
       <outline type="rss" text="The Dartmouth" xmlUrl="https://www.thedartmouth.com/plugin/feeds/the-dartmouth-articles-feed.xml" htmlUrl="http://www.thedartmouth.com"/>
       <outline type="rss" text="Rauner Library Blog" xmlUrl="http://raunerlibrary.blogspot.com/feeds/posts/default" htmlUrl="https://raunerlibrary.blogspot.com/"/>
       <outline type="page" text="Dartmouth Alumni Magazine" xmlUrl="https://dartmouthalumnimagazine.com/news-articles" linkPattern="/articles/" htmlUrl="https://dartmouthalumnimagazine.com/news-articles"/>
-      <outline type="email" text="DAM newsletter" match="dartmouth alumni|dartmouthalumnimagazine"/>
+      <outline type="email" text="DAM newsletter" match="alumni.magazine@dartmouth|dartmouth alumni|dartmouthalumnimagazine"/>
       <outline type="rss" text="Dartmouth (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCmzAvLjPYUfY0ELVz-TOPbw" htmlUrl="https://www.youtube.com/channel/UCmzAvLjPYUfY0ELVz-TOPbw"/>
     </outline>
     <outline text="Gifts">
@@ -93,6 +110,7 @@
       <outline type="email" text="Graydon Carter AirMail" match="airmail.news|airmail|air mail"/>
       <outline type="rss" text="NYT Top Stories" xmlUrl="https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml" htmlUrl="https://nytimes.com"/>
       <outline type="email" text="WSJ" match="wsj.com|wsj|wall street journal"/>
+      <outline type="email" text="New York Times" match="nytimes|new york times|nyt.1.3.sparkpostmail"/>
       <outline type="email" text="Medium Daily Digest" match="medium daily digest|medium.com"/>
     </outline>
     <outline text="Deals">
@@ -165,11 +183,11 @@
       <outline type="rss" text="Sky-Hi News" xmlUrl="https://www.skyhinews.com/feed/" htmlUrl="https://www.skyhinews.com"/>
       <outline type="email" text="Next Door" match="nextdoor"/>
       <outline type="rss" text="5280 Magazine" xmlUrl="https://www.5280.com/feed/" htmlUrl="https://5280.com/"/>
-      <outline type="email" text="Bucket List" match="bucket list"/>
+      <outline type="email" text="Bucket List" match="bucketlistcommunitynews|bucket list"/>
       <outline type="email" text="Foothills Forward" match="foothillsforward|foothills forward"/>
       <outline type="email" text="Colorado Community Media" match="coloradocommunitymedia|colorado community media|jeffcotranscript|arvadapress|littletonindependent|cotln.org|highlandsranchherald|douglascountynewspress|westminster-window"/>
       <outline type="email" text="Patch" match="patch.com"/>
-      <outline type="email" text="Hey Denver" match="denver@citycast.fm|hey denver|heydenver"/>
+      <outline type="email" text="Hey Denver" match="citycast.fm|city cast|hey denver|heydenver"/>
       <outline type="rss" text="Denverite" xmlUrl="http://www.denverite.com/feed/" htmlUrl="https://denverite.com"/>
       <outline type="rss" text="Colorado Serenity Online" xmlUrl="https://coloradoserenity.com/feed/" htmlUrl="https://coloradoserenity.com/"/>
       <outline type="rss" text="303 Magazine" xmlUrl="https://303magazine.com/feed/" htmlUrl="https://303magazine.com/"/>
