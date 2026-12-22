@@ -58,6 +58,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .it.read h3{font-weight:400;color:var(--mute)}
 .it .s{color:var(--star)}
 .empty{padding:48px 24px;text-align:center;color:var(--mute)}
+.list{position:relative}
+.nextp{position:absolute;right:14px;bottom:14px;z-index:2;background:var(--acc);color:light-dark(#fff,#0e1512);
+  font-weight:600;padding:10px 16px;min-height:44px;border-radius:22px;box-shadow:0 4px 14px #0003}
+.nextp[hidden]{display:none}
+.items{padding-bottom:72px}
 /* article */
 .art{overflow-y:auto}
 .art article{max-width:720px;margin:0 auto;padding:40px clamp(18px,4vw,48px) 80px}
@@ -127,6 +132,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     </div>
     <div class="vt"><h2 id="vtitle">All articles</h2><span id="vcount"></span></div>
     <div class="items" id="items"></div>
+    <button class="nextp" id="nextp" title="Mark everything on screen read and show the next page (space)" hidden>Next page ↓</button>
   </section>
   <main class="art" id="art"><div class="welcome"><div>
     <p>Pick an article to read.</p>
@@ -148,6 +154,7 @@ let collapsed = new Set(store.get('rd.collapsed', []));
 let view = store.get('rd.view', {type: 'all'});
 let unreadOnly = store.get('rd.unreadOnly', true);
 let oldestFirst = store.get('rd.oldestFirst', false);
+let autoRead = store.get('rd.autoRead', true);
 let current = null, shown = [];
 
 const feedBy = () => Object.fromEntries(data.feeds.map(f => [f.url, f]));
@@ -249,8 +256,9 @@ function renderNav() {
   $('#nav').innerHTML = h;
   const errs = data.feeds.filter(f => f.error).length;
   $('#foot').innerHTML = `Updated ${data.built ? ago(data.built) + ' ago' : '—'} · ${data.feeds.length} feeds` +
-    (errs ? ` · ${errs} failing` : '') + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
+    (errs ? ` · ${errs} failing` : '') + ` · <a href="#" id="autord">Mark read on scroll: ${autoRead ? 'on' : 'off'}</a>` + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
   $('#lockme')?.addEventListener('click', e => { e.preventDefault(); store.set('rd.pw', ''); location.reload(); });
+  $('#autord').addEventListener('click', e => { e.preventDefault(); autoRead = !autoRead; store.set('rd.autoRead', autoRead); renderNav(); });
   document.title = total ? `(${total}) My Reader` : 'My Reader';
 }
 
@@ -272,6 +280,7 @@ function renderList() {
       <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></button>`).join('')
     : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}</div>`;
   $('#sort').textContent = oldestFirst ? 'Oldest ↑' : 'Newest ↓';
+  $('#nextp').hidden = !list.length || view.type === 'saved';
   $('#unread').classList.toggle('on', unreadOnly);
   $('#unread').setAttribute('aria-pressed', unreadOnly);
 }
@@ -350,6 +359,38 @@ $('#items').addEventListener('click', e => {
   const i = shown.find(x => x.id === id);
   if (i) openItem(i);
 });
+// Mark an article read without redrawing the list, so nothing jumps while you read.
+function markSeen(ids) {
+  let changed = false;
+  for (const id of ids) if (!read.has(id)) { read.add(id); changed = true; }
+  if (!changed) return;
+  persist();
+  for (const id of ids) $(`.it[data-id="${CSS.escape(id)}"]`)?.classList.add('read');
+  renderNav();
+  const left = shown.filter(i => !read.has(i.id)).length;
+  $('#vcount').textContent = left ? `${left} unread` : 'all caught up';
+}
+let scrollTimer = 0;
+$('#items').addEventListener('scroll', () => {
+  if (!autoRead || view.type === 'saved') return;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const top = $('#items').getBoundingClientRect().top;
+    const gone = [...$('#items').querySelectorAll('.it:not(.read)')].filter(el => el.getBoundingClientRect().bottom <= top + 2);
+    markSeen(gone.map(el => el.dataset.id));
+  }, 150);
+}, {passive: true});
+function nextPage() {
+  const box = $('#items').getBoundingClientRect();
+  const rows = [...$('#items').querySelectorAll('.it')];
+  // Only rows you could see in full count as read; the first one cut off at the bottom starts the next page.
+  const seen = rows.filter(el => { const r = el.getBoundingClientRect(); return r.top >= box.top - 2 && r.bottom <= box.bottom + 2; });
+  markSeen(seen.map(el => el.dataset.id));
+  const next = rows.find(el => el.getBoundingClientRect().bottom > box.bottom + 2);
+  if (next) $('#items').scrollTop += next.getBoundingClientRect().top - box.top;
+  else $('#items').scrollTop = $('#items').scrollHeight;
+}
+$('#nextp').onclick = nextPage;
 $('#q').addEventListener('input', renderList);
 $('#unread').onclick = () => { unreadOnly = !unreadOnly; store.set('rd.unreadOnly', unreadOnly); renderList(); };
 const markAll = () => { for (const i of itemsFor(view)) read.add(i.id); persist(); render(); };
@@ -371,6 +412,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'O' && e.shiftKey) $('#sort').click();
   else if (k === 's' && current) toggleSave(current);
   else if (k === 'm' && current) { read.has(current.id) ? read.delete(current.id) : read.add(current.id); persist(); render(); }
+  else if (k === ' ' && !$('#app').classList.contains('reading') && document.activeElement === document.body) { nextPage(); e.preventDefault(); }
   else if (k === 'u') $('#unread').click();
   else if (k === 'A' && e.shiftKey) markAll();
   else if (k === 'r') load();
