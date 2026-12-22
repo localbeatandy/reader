@@ -13,7 +13,7 @@
   -->
   <body>
     <outline text="Visionaries">
-      <outline type="rss" text="Chamath Palihapitiya" xmlUrl="https://chamathreads.substack.com/feed" htmlUrl="https://chamath.substack.com"/>
+      <outline type="rss" text="Chamath Palihapitiya" xmlUrl="https://chamath.substack.com/feed" htmlUrl="https://chamath.substack.com"/>
     </outline>
     <outline text="AI">
       <!-- What changed in the tools you use -->
