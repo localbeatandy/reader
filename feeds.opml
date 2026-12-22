@@ -29,7 +29,7 @@
       <outline type="email" text="Macaroni Kid" match="macaronikid"/>
     </outline>
     <outline text="Visionaries">
-      <outline type="rss" text="Chamath Palihapitiya" xmlUrl="https://chamath.substack.com/feed" htmlUrl="https://chamath.substack.com"/>
+      <outline type="email" text="Chamath Palihapitiya" match="chamath@substack.com|chamath"/>
     </outline>
     <outline text="AI">
       <!-- What changed in the tools you use -->
@@ -75,7 +75,7 @@
       <outline type="email" text="Startup Strategist" match="stratupai@|startup strategist"/>
       <outline type="rss" text="The Official Google Blog" xmlUrl="http://googleblog.blogspot.com/atom.xml" htmlUrl="https://blog.google/"/>
       <outline type="email" text="Letter a Day" match="aletteraday|letter a day|letteraday"/>
-      <outline type="rss" text="Wired Top Stories" xmlUrl="http://feeds.wired.com/wired/index" htmlUrl="https://www.wired.com"/>
+      <outline type="email" text="Wired" match="newsletters.wired.com|wired"/>
       <outline type="rss" text="Digital Music News" xmlUrl="https://www.digitalmusicnews.com/feed/" htmlUrl="https://www.digitalmusicnews.com/"/>
     </outline>
     <outline text="Sports">
@@ -134,7 +134,7 @@
     <outline text="friends">
       <outline type="rss" text="Evergreen and Beyond" xmlUrl="https://evergreenandbeyond.com/f.atom" htmlUrl="https://evergreenandbeyond.com"/>
       <outline type="rss" text="8.25 Miles" xmlUrl="https://3keristarr.wordpress.com/feed/" htmlUrl="https://3keristarr.wordpress.com"/>
-      <outline type="rss" text="Mitchell Epner on Law" xmlUrl="https://mitchellepner.substack.com/feed" htmlUrl="https://mitchellepner.substack.com"/>
+      <outline type="email" text="Mitchell Epner on Law" match="mitchellepner@substack.com|mitchell epner"/>
     </outline>
     <outline text="longform">
       <outline type="rss" text="The Cut" xmlUrl="https://www.thecut.com/feeds/flipboard.rss" htmlUrl="https://www.thecut.com"/>
