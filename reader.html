@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
 <title>My Reader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
@@ -57,6 +58,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .it p{margin:0;font-size:calc(13px*var(--ts));color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .it.read h3{font-weight:400;color:var(--mute)}
 .it .s{color:var(--star)}
+.it.hasimg{display:grid;grid-template-columns:1fr auto;column-gap:12px}
+.it.hasimg .tx{min-width:0}
+.it .th{width:calc(76px*var(--ts));height:calc(76px*var(--ts));object-fit:cover;border-radius:6px;background:var(--side);align-self:center}
+.it.read .th{opacity:.55}
+.lead{display:block;width:100%;max-height:440px;object-fit:cover;border-radius:10px;margin:0 0 20px;background:var(--side)}
 .empty{padding:48px 24px;text-align:center;color:var(--mute)}
 .list{position:relative}
 .nextp{position:absolute;right:14px;bottom:14px;z-index:2;background:var(--acc);color:light-dark(#fff,#0e1512);
@@ -69,9 +75,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .art .src{font-size:13px;color:var(--acc);font-weight:600}
 .art h1{font-family:"Source Serif 4",Georgia,serif;font-size:calc(clamp(26px,3vw,36px)*var(--ts));line-height:1.15;margin:8px 0 10px;text-wrap:balance}
 .art .meta{font-size:13px;color:var(--mute);margin-bottom:18px}
+.yt{position:relative;aspect-ratio:16/9;margin:0 0 22px;border-radius:10px;overflow:hidden;background:#000}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .art .also{font-size:13px;color:var(--mute);margin:-10px 0 18px}
 .tsz{min-width:44px;justify-content:center;font-weight:600}
 .it .dup{color:var(--mute);font-weight:400}
+.it .vid{color:#c4302b;font-size:11px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
 .acts a,.acts button{border:1px solid var(--line);padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
 .acts a.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0e1512)}
@@ -159,6 +168,7 @@ let view = store.get('rd.view', {type: 'all'});
 let unreadOnly = store.get('rd.unreadOnly', true);
 let oldestFirst = store.get('rd.oldestFirst', false);
 let autoRead = store.get('rd.autoRead', true);
+let showImages = store.get('rd.images', true);
 let textScale = store.get('rd.textScale', null);   // null = the default for this screen size
 const applyScale = () => { if (textScale) document.documentElement.style.setProperty('--ts', textScale); else document.documentElement.style.removeProperty('--ts'); };
 applyScale();
@@ -273,9 +283,10 @@ function renderNav() {
   $('#nav').innerHTML = h;
   const errs = data.feeds.filter(f => f.error).length;
   $('#foot').innerHTML = `Updated ${data.built ? ago(data.built) + ' ago' : '—'} · ${data.feeds.length} feeds` +
-    (errs ? ` · ${errs} failing` : '') + ` · <a href="#" id="autord">Mark read on scroll: ${autoRead ? 'on' : 'off'}</a>` + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
+    (errs ? ` · ${errs} failing` : '') + ` · <a href="#" id="autord">Mark read on scroll: ${autoRead ? 'on' : 'off'}</a> · <a href="#" id="imgs">Pictures: ${showImages ? 'on' : 'off'}</a>` + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
   $('#lockme')?.addEventListener('click', e => { e.preventDefault(); store.set('rd.pw', ''); location.reload(); });
   $('#autord').addEventListener('click', e => { e.preventDefault(); autoRead = !autoRead; store.set('rd.autoRead', autoRead); renderNav(); });
+  $('#imgs').addEventListener('click', e => { e.preventDefault(); showImages = !showImages; store.set('rd.images', showImages); render(); });
   document.title = total ? `(${total}) My Reader` : 'My Reader';
 }
 
@@ -292,9 +303,9 @@ function renderList() {
   const nUnread = list.filter(i => !read.has(i.id)).length;
   $('#vcount').textContent = view.type === 'saved' ? (list.length || '') + '' : nUnread ? `${nUnread} unread` : '';
   $('#items').innerHTML = list.length ? list.slice(0, 500).map(i => `
-    <button class="it${read.has(i.id) ? ' read' : ''}${current && current.id === i.id ? ' on' : ''}" data-id="${esc(i.id)}">
-      <div class="m"><b>${esc(fb[i.feed]?.title || '')}</b>${i.also && i.also.length ? `<span class="dup">+${i.also.length}</span>` : ''}${saved[i.id] ? '<span class="s">★</span>' : ''}<time>${ago(i.time)}</time></div>
-      <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></button>`).join('')
+    <button class="it${read.has(i.id) ? ' read' : ''}${current && current.id === i.id ? ' on' : ''}${thumbOf(i) ? ' hasimg' : ''}" data-id="${esc(i.id)}"><div class="tx">
+      <div class="m"><b>${esc(fb[i.feed]?.title || '')}</b>${videosOf(i).length ? '<span class="vid" title="Has video">▶</span>' : ''}${i.also && i.also.length ? `<span class="dup">+${i.also.length}</span>` : ''}${saved[i.id] ? '<span class="s">★</span>' : ''}<time>${ago(i.time)}</time></div>
+      <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></div>${thumbOf(i) ? `<img class="th" src="${esc(thumbOf(i))}" alt="" loading="lazy" onerror="this.remove();">` : ''}</button>`).join('')
     : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}</div>`;
   $('#sort').textContent = oldestFirst ? 'Oldest ↑' : 'Newest ↓';
   $('#nextp').hidden = !list.length || view.type === 'saved';
@@ -304,6 +315,23 @@ function renderList() {
 
 function render() { renderNav(); renderList(); }
 
+// YouTube's own player, so its Watch later button (which uses your YouTube sign-in) is right there.
+function ytId(url) {
+  const m = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(url || '');
+  return m ? m[1] : '';
+}
+function imgOk(u) { return /^https:\/\/[^\s"'<>]+$/.test(u || ''); }
+// Video articles show YouTube's own preview picture.
+function thumbOf(i) {
+  if (!showImages) return '';
+  if (imgOk(i.image)) return i.image;
+  const v = videosOf(i)[0];
+  return v ? `https://i.ytimg.com/vi/${v}/mqdefault.jpg` : '';
+}
+function videosOf(i) {
+  const ids = [ytId(i.link), ...(Array.isArray(i.videos) ? i.videos : [])].filter(v => /^[A-Za-z0-9_-]{11}$/.test(v || ''));
+  return [...new Set(ids)].slice(0, 3);
+}
 async function openItem(i) {
   current = i;
   read.add(i.id); persist();
@@ -317,6 +345,7 @@ async function openItem(i) {
     <h1>${esc(i.title)}</h1>
     <div class="meta">${i.author ? esc(i.author) + ' · ' : ''}${esc(date)}</div>
     ${i.also && i.also.length ? `<div class="also">Also in: ${esc(i.also.join(', '))}</div>` : ''}
+    ${videosOf(i).map(v => `<div class="yt"><iframe src="https://www.youtube.com/embed/${v}?rel=0&playsinline=1" title="${esc(i.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`).join('')}
     <div class="acts">
       ${link ? `<a class="pri" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>` : ''}
       <button id="star">${saved[i.id] ? '★ Saved' : '☆ Save'}</button>
@@ -331,6 +360,14 @@ async function openItem(i) {
     if (current !== i) return;
     // Bodies were sanitized by build.py (nh3) before publishing.
     $('#body').innerHTML = html || (i.snippet ? '<p>' + esc(i.snippet) + '</p>' : '<p class="loading">No preview for this one — use Open original.</p>');
+    const base = u => (u || '').split('?')[0].replace(/-\d+x\d+(?=\.\w+$)/, '');
+    const inBody = [...$('#body').querySelectorAll('img')].some(im => base(im.getAttribute('src')) === base(i.image));
+    if (showImages && imgOk(i.image) && !videosOf(i).length && !inBody) {
+      const im = document.createElement('img');
+      im.className = 'lead'; im.alt = ''; im.src = i.image; im.onerror = () => im.remove();
+      $('#body').before(im);
+    }
+    for (const im of $('#body').querySelectorAll('img')) { im.loading = 'lazy'; im.onerror = () => im.remove(); }
     for (const a of $('#body').querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   };
   if (i.content !== undefined) fill(i.content); else bodyFor(i).then(fill);

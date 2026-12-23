@@ -95,11 +95,64 @@ def load(raw):
 
 
 # ---------------------------------------------------------------- helpers
+_LAZY = re.compile(r"<img\b[^>]*>", re.I)
+
+
+def unlazy(markup):
+    """Many sites put the real photo in data-src (loaded on scroll) and a blank in src; use the real one."""
+    def fix(m):
+        tag = m.group(0)
+        real = re.search(r"\sdata-(?:lazy-)?(?:src|original)=[\"']?(https?://[^\"'\s>]+)", tag, re.I)
+        if not real:
+            return tag
+        tag = re.sub(r"\ssrc=(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", tag, flags=re.I)
+        return tag[:4] + f' src="{real.group(1)}"' + tag[4:]
+    return _LAZY.sub(fix, markup or "")
+
+
+_IMGSRC = re.compile(r"<img\b[^>]*?\ssrc=[\"']?(https?://[^\"'\s>]+)", re.I)
+_NOT_PHOTO = re.compile(r"(?:pixel|spacer|blank|1x1|tracking|feedburner|gravatar|emoji|/icons?/|logo|badge|\.gif(?:\?|$))", re.I)
+
+
+def lead_image(entry, content):
+    """The article's main picture, the way Feedly picks it: the feed's own media image, else the first real photo."""
+    cands = []
+    for key in ("media_content", "media_thumbnail"):
+        for m in entry.get(key) or []:
+            if m.get("url") and (m.get("medium") in (None, "image") and not str(m.get("type", "")).startswith(("video", "audio"))):
+                cands.append(m["url"])
+    for enc in entry.get("enclosures") or []:
+        if str(enc.get("type", "")).startswith("image/") and enc.get("href"):
+            cands.append(enc["href"])
+    if entry.get("image", {}).get("href") if isinstance(entry.get("image"), dict) else False:
+        cands.append(entry["image"]["href"])
+    cands += [u for u in _IMGSRC.findall(content or "") if not re.search(r"(?:width|height)=[\"']?1\b", u)]
+    for u in cands:
+        u = html.unescape(u).strip()
+        if u.startswith(("https://", "http://")) and len(u) < 600 and not _NOT_PHOTO.search(u):
+            return u.replace("http://", "https://", 1)
+    return ""
+
+
 def clean_html(markup):
+    markup = unlazy(markup)
     markup = re.sub(r"<img[^>]*\b(?:width|height)=[\"']?1[\"'\s/>][^>]*>", "", markup or "", flags=re.I)  # tracking pixels
     out = nh3.clean(markup, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRS,
                     url_schemes={"http", "https", "mailto"}, link_rel="noopener noreferrer")
     return out[:MAX_CONTENT]
+
+
+_YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:embed/|shorts/|live/|watch\?(?:[^\"'<>\s]*?&(?:amp;)?)?v=)|youtu\.be/)([A-Za-z0-9_-]{11})")
+
+
+def video_ids(*texts, limit=3):
+    """YouTube video ids found in an article's link or body (players and plain links), in order."""
+    out = []
+    for t in texts:
+        for vid in _YT.findall(t or ""):
+            if vid not in out:
+                out.append(vid)
+    return out[:limit]
 
 
 def text_snippet(markup, n=260):
@@ -185,9 +238,16 @@ def fetch_rss(feed):
         if "<html" in head or "<!doctype html" in head:
             return [], "the address returns a web page, not a feed (the feed probably moved)"
         return [], str(parsed.get("bozo_exception", "could not parse"))
+    # feedparser's cleanup removes embedded YouTube players, so read the raw bodies once more just for video ids.
+    raw_bodies = []
+    if re.search(rb"youtu(?:\.be|be(?:-nocookie)?\.com)", raw):
+        unclean = feedparser.parse(raw, sanitize_html=False).entries
+        if len(unclean) == len(parsed.entries):
+            raw_bodies = [" ".join([*(c.get("value", "") for c in x.get("content", [])),
+                                    x.get("summary", ""), x.get("description", "")]) for x in unclean]
     now = int(time.time())
     items = []
-    for e in parsed.entries[:MAX_PER_FEED]:
+    for n, e in enumerate(parsed.entries[:MAX_PER_FEED]):
         link = e.get("link") or ""
         if not link.startswith(("http://", "https://")):
             link = ""
@@ -202,6 +262,8 @@ def fetch_rss(feed):
             "time": min(entry_time(e) or now, now),
             "snippet": text_snippet(content),
             "content": clean_html(content),
+            "videos": video_ids(link, content, raw_bodies[n] if raw_bodies else ""),
+            "image": lead_image(e, unlazy(content)),
         })
     if not feed["site"] and parsed.get("feed"):
         feed["site"] = parsed.feed.get("link", "")
@@ -248,7 +310,8 @@ def fetch_page(feed):
         return [], f"no links matching {feed['pattern']!r} found"
     now = int(time.time())
     items = [{"id": uid(url), "feed": feed["url"], "title": text or url.rsplit("/", 1)[-1],
-              "link": url, "author": "", "time": now, "snippet": "", "content": ""}
+              "link": url, "author": "", "time": now, "snippet": "", "content": "",
+              "videos": video_ids(url)}
              for url, text in list(best.items())[:MAX_PER_FEED] if text]
     return items, None
 
@@ -320,6 +383,7 @@ def email_to_item(msg, email_feeds, senders):
         "time": min(when, int(time.time())),
         "snippet": text_snippet(content),
         "content": clean_html(content),
+        "videos": video_ids(content),
     }
 
 
@@ -499,6 +563,10 @@ def main():
     by_day = {}
     for i in items:
         by_day.setdefault(day_of(i["time"]), {})[i["id"]] = i.pop("content", "")
+        if not i.get("videos"):
+            i.pop("videos", None)
+        if not i.get("image"):
+            i.pop("image", None)
     for d, bodies in by_day.items():
         (OUT / "c" / f"{d}.json").write_bytes(dump(bodies))
     settings = {}
