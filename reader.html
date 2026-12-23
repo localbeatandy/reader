@@ -149,7 +149,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   </section>
   <main class="art" id="art"><div class="welcome"><div>
     <p>Pick an article to read.</p>
-    <p><kbd>j</kbd>/<kbd>k</kbd> next / previous · <kbd>o</kbd> open original · <kbd>s</kbd> save · <kbd>m</kbd> toggle read</p>
+    <p><kbd>j</kbd>/<kbd>k</kbd> next / previous · <kbd>o</kbd> open original · <kbd>s</kbd> save · <kbd>f</kbd> forward · <kbd>m</kbd> toggle read</p>
   </div></div></main>
 </div>
 <script>
@@ -348,6 +348,7 @@ async function openItem(i) {
     ${videosOf(i).map(v => `<div class="yt"><iframe src="https://www.youtube.com/embed/${v}?rel=0&playsinline=1" title="${esc(i.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`).join('')}
     <div class="acts">
       ${link ? `<a class="pri" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>` : ''}
+      <button id="fwd" title="Send this to someone (f)">Forward ↪</button>
       <button id="star">${saved[i.id] ? '★ Saved' : '☆ Save'}</button>
       <button id="unr">Mark unread</button>
       <button class="tsz" id="tsm" title="Smaller text" aria-label="Smaller text">A−</button>
@@ -373,11 +374,28 @@ async function openItem(i) {
   if (i.content !== undefined) fill(i.content); else bodyFor(i).then(fill);
   $('#back').onclick = () => $('#app').classList.remove('reading');
   $('#star').onclick = () => toggleSave(i);
+  $('#fwd').onclick = () => forward(i);
   $('#unr').onclick = () => { read.delete(i.id); persist(); render(); };
   $('#tsm').onclick = () => bumpText(-0.1);
   $('#tsp').onclick = () => bumpText(0.1);
   render();
   $(`.it[data-id="${CSS.escape(i.id)}"]`)?.scrollIntoView({block: 'nearest'});
+}
+
+// Forward: the phone's share menu where there is one, otherwise a new email. Sends the original link, never the reader.
+async function forward(i) {
+  const link = /^https?:\/\//.test(i.link) ? i.link : '';
+  const vids = videosOf(i).filter(v => !link.includes(v)).map(v => `https://www.youtube.com/watch?v=${v}`);
+  const src = feedBy()[i.feed]?.title || '';
+  const lines = [i.title + (src ? ` (${src})` : '')];
+  if (!link) lines.push('', i.snippet || '');
+  if (vids.length) lines.push('', (vids.length > 1 ? 'Videos: ' : 'Video: ') + vids.join(' '));
+  const text = lines.join('\n').trim();
+  if (navigator.share) {
+    try { await navigator.share(link ? {title: i.title, text, url: link} : {title: i.title, text}); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  location.href = 'mailto:?subject=' + encodeURIComponent(i.title) + '&body=' + encodeURIComponent(text + (link ? '\n\n' + link : ''));
 }
 
 async function toggleSave(i) {
@@ -470,6 +488,7 @@ document.addEventListener('keydown', e => {
   else if (k === 'o' && current?.link) window.open(current.link, '_blank', 'noopener');
   else if (k === 'O' && e.shiftKey) $('#sort').click();
   else if (k === 's' && current) toggleSave(current);
+  else if (k === 'f' && current) forward(current);
   else if (k === 'm' && current) { read.has(current.id) ? read.delete(current.id) : read.add(current.id); persist(); render(); }
   else if (k === ' ' && !$('#app').classList.contains('reading') && document.activeElement === document.body) { nextPage(); e.preventDefault(); }
   else if (k === 'u') $('#unread').click();
