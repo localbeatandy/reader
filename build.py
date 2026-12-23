@@ -351,6 +351,62 @@ def previous_site():
     return items, index.get("built", 0)
 
 
+# ---------------------------------------------------------------- duplicates
+_TRACKING = re.compile(r"^(utm_|mc_|fbclid|gclid|ref$|ref_|cmpid|smid|source$)", re.I)
+
+
+def _norm_link(url):
+    if not url or "news.google.com" in url:
+        return ""  # Google News links are redirects; match those by title instead
+    u = urllib.parse.urlsplit(url)
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query) if not _TRACKING.match(k)]
+    host = u.netloc.lower().removeprefix("www.")
+    return f"{host}{u.path.rstrip('/')}?{urllib.parse.urlencode(sorted(q))}".rstrip("?")
+
+
+def _norm_title(item):
+    t = item.get("title", "")
+    if "news.google.com" in item.get("feed", "") and " - " in t:
+        t = t.rsplit(" - ", 1)[0]  # Google News appends " - Publisher"
+    t = re.sub(r"[^a-z0-9 ]+", " ", t.lower())
+    t = " ".join(t.split())
+    return t if len(t) >= 24 else ""  # short titles ("Weekly update") are too generic to match on
+
+
+def dedupe(items, feed_names):
+    """Fold the same story from several sources into one item (the first one seen),
+    keeping the fullest text and listing the other sources in 'also'."""
+    items = sorted(items, key=lambda i: i["time"])
+    by_link, by_title, kept = {}, {}, []
+    for i in items:
+        link, title = _norm_link(i.get("link")), _norm_title(i)
+        twin = by_link.get(link) if link else None
+        if twin is None and title:
+            cand = by_title.get(title)
+            # same headline from a different source within 3 days
+            if cand and cand["feed"] != i["feed"] and abs(cand["time"] - i["time"]) <= 3 * 86400:
+                twin = cand
+        if twin is not None and twin is not i:
+            if len(i.get("content") or "") > len(twin.get("content") or ""):
+                twin["content"] = i["content"]
+                twin["snippet"] = twin.get("snippet") or i.get("snippet", "")
+            if not twin.get("link") or "news.google.com" in twin.get("link", ""):
+                if i.get("link") and "news.google.com" not in i["link"]:
+                    twin["link"] = i["link"]
+            name = feed_names.get(i["feed"], "")
+            also = twin.setdefault("also", [])
+            if name and name != feed_names.get(twin["feed"]) and name not in also:
+                also.append(name)
+            continue
+        i.pop("also", None)
+        kept.append(i)
+        if link:
+            by_link[link] = i
+        if title:
+            by_title.setdefault(title, i)
+    return kept
+
+
 def day_of(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d")
 
@@ -408,7 +464,14 @@ def main():
                 i["content"] = old["content"]
         merged[i["id"]] = i
     cutoff = time.time() - KEEP_DAYS * 86400
-    items = sorted((i for i in merged.values() if i["time"] >= cutoff), key=lambda i: i["time"], reverse=True)
+    names = {f["url"]: f["title"] for f in feeds}
+    for i in merged.values():
+        if i["feed"].startswith("email:") and i["feed"] not in names:
+            names[i["feed"]] = i.get("author") or i["feed"][6:]
+    before = len(merged)
+    items = dedupe([i for i in merged.values() if i["time"] >= cutoff], names)
+    items.sort(key=lambda i: i["time"], reverse=True)
+    print(f"  ✓ folded {before - len(items)} duplicate or expired articles")
 
     # Newsletters from senders not listed in feeds.opml get their own source.
     names = dict(senders)
