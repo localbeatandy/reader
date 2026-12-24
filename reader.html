@@ -233,8 +233,11 @@ $('#lockf').addEventListener('submit', e => {
 async function load(fromLock) {
   $('#foot').textContent = 'Loading…';
   try {
+    const before = new Set(data.items.map(i => i.id));
     data = await getJSON('index.json');
+    loadedAt = Date.now();
     $('#lock').classList.remove('show');
+    if (before.size && data.items.some(i => !before.has(i.id)) && !oldestFirst) $('#items').scrollTop = 0;
   } catch (e) {
     if (e.message === 'locked') return showLock(fromLock ? 'That password didn’t work.' : '');
     $('#foot').textContent = 'Could not load articles (' + e.message + ')';
@@ -306,7 +309,8 @@ function renderList() {
     <button class="it${read.has(i.id) ? ' read' : ''}${current && current.id === i.id ? ' on' : ''}${thumbOf(i) ? ' hasimg' : ''}" data-id="${esc(i.id)}"><div class="tx">
       <div class="m"><b>${esc(fb[i.feed]?.title || '')}</b>${videosOf(i).length ? '<span class="vid" title="Has video">▶</span>' : ''}${i.also && i.also.length ? `<span class="dup">+${i.also.length}</span>` : ''}${saved[i.id] ? '<span class="s">★</span>' : ''}<time>${ago(i.time)}</time></div>
       <h3>${esc(i.title)}</h3><p>${esc(i.snippet)}</p></div>${thumbOf(i) ? `<img class="th" src="${esc(thumbOf(i))}" alt="" loading="lazy" onerror="this.remove();">` : ''}</button>`).join('')
-    : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}</div>`;
+    : `<div class="empty">${unreadOnly ? 'All caught up.' : 'Nothing here yet.'}<br><small>Updated ${data.built ? ago(data.built) + ' ago' : '—'} · <a href="#" onclick="event.preventDefault();document.getElementById('refresh').click()">Check for new</a></small></div>`;
+  requestAnimationFrame(noteOnScreen);
   $('#sort').textContent = oldestFirst ? 'Oldest ↑' : 'Newest ↓';
   $('#nextp').hidden = !list.length || view.type === 'saved';
   $('#unread').classList.toggle('on', unreadOnly);
@@ -447,17 +451,37 @@ function markSeen(ids) {
   const left = shown.filter(i => !read.has(i.id)).length;
   $('#vcount').textContent = left ? `${left} unread` : 'all caught up';
 }
+// Only articles that were actually on screen can be marked read by scrolling past them.
+// (New articles added above where you are, or a list hidden behind an open article, never count.)
+const onScreen = new Set();
+function listVisible() {
+  const b = $('#items').getBoundingClientRect();
+  const covered = $('#app').classList.contains('reading') && getComputedStyle($('#art')).position === 'fixed';  // phone: article open on top
+  return b.height > 50 && !document.hidden && !covered;
+}
+function noteOnScreen() {
+  if (!listVisible()) return;
+  const box = $('#items').getBoundingClientRect();
+  for (const el of $('#items').querySelectorAll('.it:not(.read)')) {
+    const r = el.getBoundingClientRect();
+    if (r.height && r.bottom > box.top + 2 && r.top < box.bottom - 2) onScreen.add(el.dataset.id);
+  }
+}
 let scrollTimer = 0;
 $('#items').addEventListener('scroll', () => {
-  if (!autoRead || view.type === 'saved') return;
+  if (!autoRead || view.type === 'saved' || !listVisible()) return;
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
+    if (!listVisible()) return;
     const top = $('#items').getBoundingClientRect().top;
-    const gone = [...$('#items').querySelectorAll('.it:not(.read)')].filter(el => el.getBoundingClientRect().bottom <= top + 2);
+    const gone = [...$('#items').querySelectorAll('.it:not(.read)')]
+      .filter(el => onScreen.has(el.dataset.id) && el.getBoundingClientRect().height && el.getBoundingClientRect().bottom <= top + 2);
     markSeen(gone.map(el => el.dataset.id));
+    noteOnScreen();
   }, 150);
 }, {passive: true});
 function nextPage() {
+  if (!listVisible()) return;
   const box = $('#items').getBoundingClientRect();
   const rows = [...$('#items').querySelectorAll('.it')];
   // Only rows you could see in full count as read; the first one cut off at the bottom starts the next page.
@@ -498,9 +522,11 @@ document.addEventListener('keydown', e => {
   else if (k === 'Escape') $('#app').classList.remove('reading');
 });
 // Pick up new articles when you come back to the tab.
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && Date.now() / 1000 - data.built > 3600) load();
-});
+let loadedAt = 0;
+const stale = () => Date.now() - loadedAt > 10 * 60 * 1000;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stale()) load(); });
+window.addEventListener('pageshow', e => { if (e.persisted && stale()) load(); });
+setInterval(() => { if (!document.hidden && stale()) load(); }, 60 * 1000);
 load();
 }
 </script>
