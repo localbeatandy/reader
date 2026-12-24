@@ -322,7 +322,36 @@ def _view_online_link(markup):
         label = re.sub(r"<[^>]+>", "", m.group(2)).lower()
         if re.search(r"view (it )?(in|on) (your |a )?(web )?browser|view online|read online|web version|view this (email|post) (in|on)", label):
             return html.unescape(m.group(1))
-    return ""
+    return _post_link(markup)
+
+
+def _post_link(markup):
+    """No "view online" link: find the post's own web address (Substack, beehiiv and similar use /p/<slug>)."""
+    hrefs = [html.unescape(h) for h in re.findall(r'href="(https?://[^"]+)"', markup or "", re.I)]
+    # Substack's "Read in app" button: open.substack.com/pub/<name>/p/<slug>
+    for h in hrefs:
+        m = re.match(r"https://open\.substack\.com/pub/([\w-]+)/p/([\w-]+)", h)
+        if m:
+            return f"https://{m.group(1)}.substack.com/p/{m.group(2)}"
+    # Substack's wrapped links carry the real address inside: substack.com/redirect/2/<base64 JSON>
+    found = []
+    for h in hrefs:
+        m = re.match(r"https://substack\.com/redirect/2/([A-Za-z0-9_-]+)", h)
+        if m:
+            try:
+                b = m.group(1)
+                real = json.loads(base64.urlsafe_b64decode(b + "=" * (-len(b) % 4))).get("e", "")
+                found.append(real)
+            except Exception:
+                pass
+        else:
+            found.append(h)
+    counts = {}
+    for h in found:
+        m = re.match(r"(https://[^/?#]+/p/[\w-]+)(?:[?#]|$)", h)
+        if m and not re.search(r"/p/(?:subscribe|account|settings)\b", m.group(1)):
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    return max(counts, key=counts.get) if counts else ""
 
 
 def fetch_gmail(email_feeds, since_days):
