@@ -37,6 +37,7 @@ jobs:
           READER_PASSWORD: ${{ secrets.READER_PASSWORD }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
           GMAIL_LABEL: ${{ vars.GMAIL_LABEL || 'Reader' }}
         run: python build.py
       - uses: actions/upload-pages-artifact@v3
