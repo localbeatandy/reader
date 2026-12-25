@@ -603,6 +603,11 @@ def main():
         settings = json.loads((ROOT / "settings.json").read_text())
     index = {"built": int(time.time()), "encrypted": bool(KEY), "feeds": feeds, "items": items,
              "readBefore": settings.get("read_before")}
+    # "Fetch now" in the reader: a GitHub key that can only start this workflow. It is only ever
+    # published inside the encrypted index, so it is unreadable without the reader password.
+    token, repo = os.environ.get("DISPATCH_TOKEN", "").strip(), os.environ.get("GITHUB_REPOSITORY", "")
+    if token and KEY and repo:
+        index["dispatch"] = {"token": token, "repo": repo, "workflow": "build.yml", "ref": "main"}
     (OUT / "index.json").write_bytes(dump(index))
     shutil.copy(ROOT / "reader.html", OUT / "index.html")
     (OUT / ".nojekyll").write_text("")
