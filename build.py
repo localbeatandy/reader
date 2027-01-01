@@ -441,7 +441,12 @@ def previous_site():
             bodies.update(part)
     for i in items:
         i["content"] = bodies.get(i["id"], "")
+    global PREV_LISTEN
+    PREV_LISTEN = index.get("listen")
     return items, index.get("built", 0)
+
+
+PREV_LISTEN = None  # Listen later status from the last published site (the clean-up runs once a day)
 
 
 # ---------------------------------------------------------------- duplicates
@@ -611,9 +616,11 @@ def main():
     listen = ROOT / "listen_status.json"
     if listen.exists():
         try:
-            index["listen"] = json.loads(listen.read_text())
+            index["listen"] = {**(PREV_LISTEN or {}), **json.loads(listen.read_text())}
         except ValueError:
             pass
+    elif PREV_LISTEN:
+        index["listen"] = PREV_LISTEN
     (OUT / "index.json").write_bytes(dump(index))
     shutil.copy(ROOT / "reader.html", OUT / "index.html")
     if (ROOT / "connect.html").exists():

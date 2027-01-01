@@ -3,6 +3,7 @@
 
   python listen.py --videos ID,ID,...   songs tapped in the reader: add each to Spotify's "Listen later"
                                         if it matches; otherwise add the video to YouTube's "Listen later"
+  python listen.py --check              only note whether Listen later is set up (no Spotify/YouTube calls)
   python listen.py --sweep              go through YouTube's "Listen later": matched songs move to Spotify
                                         and leave the YouTube playlist; the rest stay
 
@@ -306,6 +307,8 @@ def main():
             ids = [v for v in re.split(r"[,\s]+", args[1]) if re.fullmatch(r"[A-Za-z0-9_-]{11}", v)]
             if ids:
                 run_videos(ids[:50])
+        elif args[:1] == ["--check"]:
+            return 0                              # just records whether it's set up
         elif args[:1] == ["--sweep"]:
             run_sweep()
         else:
