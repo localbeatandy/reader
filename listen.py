@@ -231,6 +231,26 @@ def score(cand, artist, song, title):
     return s_ratio + a_best
 
 
+def loose_score(cand, title):
+    """For titles without a clear "Artist - Song": accept only if both the artist and the
+    song name appear in the YouTube title (live/cover/remix rules still apply)."""
+    yt = " " + norm(strip_junk(title)) + " "
+    has = lambda w, text: re.search(rf"\b{w}\b", text) is not None
+    for w in VERSION_WORDS:
+        if has(w, norm(title)) != has(w, norm(cand.get("name", ""))):
+            return 0
+    song = base_track(cand.get("name", ""))
+    names = {norm(song), norm(re.sub(r"^[\(\[][^\)\]]*[\)\]]\s*", "", song))}   # "(They Long to Be) Close to You" → "Close to You"
+    names = {n for n in names if len(n) >= 4}
+    if not any(f" {n} " in yt for n in names):
+        return 0
+    artists = [norm(a.get("name", "")) for a in cand.get("artists", [])]
+    artists += [re.sub(r"^the ", "", a) for a in artists]
+    if not any(len(a) >= 3 and f" {a} " in yt for a in artists):
+        return 0
+    return 1.5
+
+
 def match(sp, video):
     best, best_score = None, 0
     for artist, song in guesses(video["title"], video["channel"]):
@@ -242,7 +262,15 @@ def match(sp, video):
                     best, best_score = cand, sc
             if best_score >= 1.9:
                 return best
-    return best
+    if best:
+        return best
+    # second try: search the whole title and check that artist and song both appear in it
+    t = strip_junk(video["title"])
+    for q in (t, f"{clean_channel(video['channel'])} {t}"):
+        for cand in sp.search(q[:200]):
+            if loose_score(cand, video["title"]):
+                return cand
+    return None
 
 
 # ---------------------------------------------------------------- jobs
