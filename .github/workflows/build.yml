@@ -31,6 +31,16 @@ jobs:
       - run: pip install -r requirements.txt
       - id: pages
         uses: actions/configure-pages@v5
+      - name: Move matched songs from YouTube to Spotify (Listen later)
+        continue-on-error: true
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+        run: python listen.py --sweep
       - name: Fetch feeds and build site
         env:
           PAGES_URL: ${{ steps.pages.outputs.base_url }}
