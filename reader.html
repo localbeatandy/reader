@@ -295,6 +295,7 @@ async function load(fromLock) {
     const before = new Set(data.items.map(i => i.id));
     data = await getJSON('index.json');
     loadedAt = Date.now();
+    if (listenQueue.length) setTimeout(sendListen, 3000);
     $('#lock').classList.remove('show');
     if (before.size && data.items.some(i => !before.has(i.id)) && !oldestFirst) $('#items').scrollTop = 0;
   } catch (e) {
@@ -345,7 +346,7 @@ function renderNav() {
   $('#nav').innerHTML = h;
   const errs = data.feeds.filter(f => f.error).length;
   $('#foot').innerHTML = `Updated ${data.built ? ago(data.built) + ' ago' : '—'} · ${data.feeds.length} feeds` +
-    (errs ? ` · ${errs} failing` : '') + ` · <a href="#" id="autord">Mark read on scroll: ${autoRead ? 'on' : 'off'}</a> · <a href="#" id="imgs">Pictures: ${showImages ? 'on' : 'off'}</a> · <a href="#" data-fetchnow>Fetch now</a>` + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
+    (errs ? ` · ${errs} failing` : '') + ` · <a href="#" id="autord">Mark read on scroll: ${autoRead ? 'on' : 'off'}</a> · <a href="#" id="imgs">Pictures: ${showImages ? 'on' : 'off'}</a> · <a href="#" data-fetchnow>Fetch now</a>` + listenNote() + (data.encrypted ? ' · <a href="#" id="lockme">Lock</a>' : ` · <a href="feeds.opml">OPML</a>`);
   $('#lockme')?.addEventListener('click', e => { e.preventDefault(); store.set('rd.pw', ''); location.reload(); });
   $('#autord').addEventListener('click', e => { e.preventDefault(); autoRead = !autoRead; store.set('rd.autoRead', autoRead); renderNav(); });
   $('#imgs').addEventListener('click', e => { e.preventDefault(); showImages = !showImages; store.set('rd.images', showImages); render(); });
@@ -412,6 +413,7 @@ async function openItem(i) {
     ${videosOf(i).map(v => `<div class="yt"><iframe src="https://www.youtube.com/embed/${v}?rel=0&playsinline=1" title="${esc(i.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`).join('')}
     <div class="acts">
       ${link ? `<a class="pri" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>` : ''}
+      ${listenReady() && videosOf(i).length ? `<button id="lsn" title="Save the song to Spotify's Listen later (or YouTube's, if Spotify doesn't have it)">${listenSent.has(videosOf(i)[0]) ? '✓ Listen later' : '🎵 Listen later'}</button>` : ''}
       <button id="fwd" title="Send this to someone (f)">Forward ↪</button>
       <button id="star">${saved[i.id] ? '★ Saved' : '☆ Save'}</button>
       <button id="unr">Mark unread</button>
@@ -439,6 +441,7 @@ async function openItem(i) {
   $('#back').onclick = () => $('#app').classList.remove('reading');
   $('#star').onclick = () => toggleSave(i);
   $('#fwd').onclick = () => forward(i);
+  if ($('#lsn')) $('#lsn').onclick = () => listenLater(i);
   $('#unr').onclick = () => { read.delete(i.id); persist(); render(); };
   $('#tsm').onclick = () => bumpText(-0.1);
   $('#tsp').onclick = () => bumpText(0.1);
@@ -447,6 +450,50 @@ async function openItem(i) {
 }
 
 // Forward: the phone's share menu where there is one, otherwise a new email. Sends the original link, never the reader.
+// ---- Listen later: sends the video to GitHub, which adds the song to Spotify (or to YouTube's Listen later if no match)
+const listenSent = new Set(store.get('rd.listenSent', []));
+let listenQueue = store.get('rd.listenQ', []), listenTimer = 0;
+function listenNote() {
+  const l = data.listen; if (!l || !l.ready) return '';
+  if (l.error) return ` · <span title="${esc(l.error)}">Listen later: problem ⚠</span>`;
+  return typeof l.left_on_youtube === 'number' ? ` · Listen later: ${l.left_on_youtube} left on YouTube` : '';
+}
+function listenReady() { return !!(data.dispatch && data.listen && data.listen.ready); }
+function listenLater(i) {
+  const vids = videosOf(i);
+  if (!vids.length) return;
+  for (const v of vids.slice(0, 1)) {            // the article's main video
+    if (!listenQueue.includes(v)) listenQueue.push(v);
+    listenSent.add(v);
+  }
+  store.set('rd.listenQ', listenQueue);
+  store.set('rd.listenSent', [...listenSent].slice(-500));
+  if ($('#lsn')) $('#lsn').textContent = '✓ Listen later';
+  clearTimeout(listenTimer);
+  listenTimer = setTimeout(sendListen, 6000);    // several taps in a row go out together
+}
+async function sendListen() {
+  const d = data.dispatch;
+  if (!listenQueue.length || !d) return;
+  const batch = listenQueue.slice(0, 50);
+  let r;
+  try {
+    r = await fetch(`https://api.github.com/repos/${d.repo}/actions/workflows/listen.yml/dispatches`, {
+      method: 'POST',
+      headers: {'Authorization': 'Bearer ' + d.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'},
+      body: JSON.stringify({ref: d.ref || 'main', inputs: {videos: batch.join(',')}})
+    });
+  } catch (e) { r = {status: 0}; }
+  if (r.status === 204) {
+    listenQueue = listenQueue.filter(v => !batch.includes(v));
+    store.set('rd.listenQ', listenQueue);
+  } else {
+    $('#fetchbar').hidden = false;
+    $('#fetchbar').innerHTML = `Couldn’t send to Listen later (${r.status === 401 ? 'the GitHub key has expired' : r.status || 'no connection'}). It will try again next time you open the reader.`;
+  }
+}
+window.addEventListener('pagehide', () => { if (listenQueue.length) sendListen(); });
+
 async function forward(i) {
   const link = /^https?:\/\//.test(i.link) ? i.link : '';
   const vids = videosOf(i).filter(v => !link.includes(v)).map(v => `https://www.youtube.com/watch?v=${v}`);

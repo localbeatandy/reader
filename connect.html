@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Connect Listen later</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#16171a);--ink:light-dark(#1b1c1f,#e9e9e6);--mute:light-dark(#6b6d73,#9a9ca3);--line:light-dark(#e2e2dc,#2c2f35);--acc:light-dark(#1f6f5c,#5cc7a8);--card:light-dark(#fff,#1d1f23)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:0 0 18px}
+h2{font-size:18px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:14px ui-monospace,monospace}
+textarea{height:96px;resize:vertical}
+button{margin-top:12px;padding:10px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.ok{color:var(--acc);font-weight:600}.bad{color:#c0392b;font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+code{font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect Listen later</h1>
+  <p class="sub">A one-time step. Each part signs you in, then shows a long code to save as a GitHub secret.
+  Nothing you type here is saved or sent anywhere except to Spotify or Google.</p>
+
+  <section id="spotify">
+    <h2>1. Spotify</h2>
+    <div class="form">
+      <label for="scid">Client ID (Spotify app → Settings)</label><input id="scid" autocomplete="off">
+      <label for="ssec">Client secret</label><input id="ssec" type="password" autocomplete="off">
+      <button data-go="spotify">Connect Spotify</button>
+    </div>
+    <div class="result"></div>
+  </section>
+
+  <section id="google">
+    <h2>2. YouTube (Google)</h2>
+    <div class="form">
+      <label for="gcid">Client ID (Google Cloud → Credentials)</label><input id="gcid" autocomplete="off">
+      <label for="gsec">Client secret</label><input id="gsec" type="password" autocomplete="off">
+      <button data-go="google">Connect YouTube</button>
+      <p class="note">Google will warn that the app isn't verified. It's your own app: choose <b>Advanced → Go to Reader</b>, then allow access.</p>
+    </div>
+    <div class="result"></div>
+  </section>
+</main>
+<script>
+const REDIRECT = location.origin + location.pathname;
+const PLAYLIST = 'Listen later';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const services = {
+  spotify: {
+    auth: 'https://accounts.spotify.com/authorize',
+    token: 'https://accounts.spotify.com/api/token',
+    params: {scope: 'playlist-read-private playlist-modify-private playlist-modify-public'},
+    secret: 'SPOTIFY_REFRESH_TOKEN',
+    async check(access) {
+      let url = 'https://api.spotify.com/v1/me/playlists?limit=50';
+      while (url) {
+        const r = await fetch(url, {headers: {Authorization: 'Bearer ' + access}}).then(x => x.json());
+        if ((r.items || []).some(p => p && p.name.trim().toLowerCase() === PLAYLIST.toLowerCase())) return true;
+        url = r.next;
+      }
+      return false;
+    }
+  },
+  google: {
+    auth: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    params: {scope: 'https://www.googleapis.com/auth/youtube', access_type: 'offline', prompt: 'consent'},
+    secret: 'GOOGLE_REFRESH_TOKEN',
+    async check(access) {
+      let tok = '';
+      do {
+        const r = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=50&pageToken=' + tok,
+          {headers: {Authorization: 'Bearer ' + access}}).then(x => x.json());
+        if ((r.items || []).some(p => p.snippet.title.trim().toLowerCase() === PLAYLIST.toLowerCase())) return true;
+        tok = r.nextPageToken || '';
+      } while (tok);
+      return false;
+    }
+  }
+};
+
+document.addEventListener('click', e => {
+  const which = e.target.dataset && e.target.dataset.go; if (!which) return;
+  const p = which === 'spotify' ? 's' : 'g';
+  const id = $('#' + p + 'cid').value.trim(), sec = $('#' + p + 'sec').value.trim();
+  if (!id || !sec) { show(which, '<p class="bad">Paste both the Client ID and the Client secret first.</p>'); return; }
+  const state = which + '.' + crypto.randomUUID();
+  sessionStorage.setItem('connect', JSON.stringify({which, id, sec, state}));  // this tab only, cleared after sign-in
+  const q = new URLSearchParams({client_id: id, response_type: 'code', redirect_uri: REDIRECT, state, ...services[which].params});
+  location.href = services[which].auth + '?' + q;
+});
+
+function show(which, html) { $('#' + which + ' .result').innerHTML = html; }
+
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (!q.get('state')) return;
+  history.replaceState(null, '', REDIRECT);          // take the code out of the address bar
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('connect')); } catch (e) {}
+  sessionStorage.removeItem('connect');
+  const which = (q.get('state') || '').split('.')[0];
+  if (!services[which]) return;
+  if (!saved || saved.state !== q.get('state')) { show(which, '<p class="bad">That sign-in didn’t come from this page. Try again.</p>'); return; }
+  if (q.get('error')) { show(which, `<p class="bad">Not connected: ${esc(q.get('error'))}.</p>`); return; }
+  show(which, '<p>Finishing…</p>');
+  const s = services[which];
+  try {
+    const r = await fetch(s.token, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT,
+                                 client_id: saved.id, client_secret: saved.sec})});
+    const t = await r.json();
+    if (!r.ok || !t.refresh_token) throw new Error(t.error_description || t.error || ('no long-lived code returned (' + r.status + ')'));
+    const found = await s.check(t.access_token).catch(() => null);
+    const pl = found === true ? `<p class="ok">✓ Found your “${PLAYLIST}” playlist.</p>`
+      : found === false ? `<p class="bad">Connected, but there’s no playlist named “${PLAYLIST}” yet. Make it, then it will be found automatically.</p>` : '';
+    show(which, `<p class="ok">✓ Connected.</p>${pl}
+      <label>Save this as the GitHub secret <code>${s.secret}</code>:</label>
+      <textarea readonly>${esc(t.refresh_token)}</textarea>
+      <button data-copy>Copy</button>`);
+    $('#' + which + ' .form').hidden = true;
+  } catch (err) {
+    show(which, `<p class="bad">Couldn’t finish connecting: ${esc(err.message)}</p><p class="note">Check the Client ID and secret, and that the redirect address is exactly <code>${esc(REDIRECT)}</code>.</p>`);
+  }
+})();
+
+document.addEventListener('click', async e => {
+  if (!('copy' in (e.target.dataset || {}))) return;
+  const ta = e.target.previousElementSibling;
+  try { await navigator.clipboard.writeText(ta.value); e.target.textContent = 'Copied ✓'; }
+  catch (err) { ta.select(); e.target.textContent = 'Select all & copy'; }
+});
+</script>
+</body>
+</html>

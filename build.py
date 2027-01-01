@@ -608,8 +608,16 @@ def main():
     token, repo = os.environ.get("DISPATCH_TOKEN", "").strip(), os.environ.get("GITHUB_REPOSITORY", "")
     if token and KEY and repo:
         index["dispatch"] = {"token": token, "repo": repo, "workflow": "build.yml", "ref": "main"}
+    listen = ROOT / "listen_status.json"
+    if listen.exists():
+        try:
+            index["listen"] = json.loads(listen.read_text())
+        except ValueError:
+            pass
     (OUT / "index.json").write_bytes(dump(index))
     shutil.copy(ROOT / "reader.html", OUT / "index.html")
+    if (ROOT / "connect.html").exists():
+        shutil.copy(ROOT / "connect.html", OUT / "connect.html")
     (OUT / ".nojekyll").write_text("")
     if not KEY:
         shutil.copy(OPML, OUT / "feeds.opml")
