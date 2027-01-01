@@ -246,12 +246,25 @@ def loose_score(cand, title):
         return 0
     artists = [norm(a.get("name", "")) for a in cand.get("artists", [])]
     artists += [re.sub(r"^the ", "", a) for a in artists]
-    if not any(len(a) >= 3 and f" {a} " in yt for a in artists):
+    artists = [a for a in artists if len(a) >= 3]
+    t = re.sub(r"^ the ", " ", yt)
+    song_at = min(yt.find(f" {n} ") for n in names if f" {n} " in yt)
+    # the performer must come first ("Cyndi Lauper All Through the Night"), or the title must
+    # start with the song ("Baby Please Don't Go, Van Morrison and Them"). A title that starts with
+    # someone else ("Molly Tuttle … Happy Xmas … John Lennon") is a different performance.
+    leads = any(t.startswith(f" {a} ") or yt.startswith(f" {a} ") for a in artists)
+    song_first = song_at == 0 and any(f" {a} " in yt for a in artists)
+    if not (leads or song_first):
         return 0
     return 1.5
 
 
+MEDLEY = re.compile(r"→|->|\s>\s|>\s*\(|\bmedley\b|\bsegue\b", re.I)
+
+
 def match(sp, video):
+    if MEDLEY.search(video["title"]):
+        return None                                   # several songs in one video: leave on YouTube
     best, best_score = None, 0
     for artist, song in guesses(video["title"], video["channel"]):
         s_clean = re.sub(r"\s*[\(\[]?(?:feat|ft)\.?\s.*$", "", song, flags=re.I)
