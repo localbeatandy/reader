@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       videos:
-        description: "YouTube video ids, comma-separated (sent by the reader's Listen later button)"
+        description: "YouTube video ids, comma-separated (sent by the reader's button), or the word sweep to run the clean-up now"
         required: true
         type: string
 
@@ -28,4 +28,5 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
-        run: python listen.py --videos "$VIDEOS"
+        run: |
+          if [ "$VIDEOS" = "sweep" ]; then python listen.py --sweep; else python listen.py --videos "$VIDEOS"; fi
